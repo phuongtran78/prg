@@ -736,7 +736,7 @@ const DATA = [
 
 {id:'01', name:'Thêm tiền tố', cat:'Cơ bản',
  desc:'Thêm chữ vào đầu tên file.',
- params:[{key:'prefix', label:'Tiền tố', default:'HARI_', type:'text', placeholder:'Ví dụ: HARI_'}],
+ params:[{key:'prefix', label:'Tiền tố', default:'NAMEK_', type:'text', placeholder:'Ví dụ: NAMEK_'}],
  build: p => ({search:'^', replace:p.prefix,
    tip:'^ khớp vị trí đầu tên. Không cần bật Match all.'}),
  sample:'Video.mp4', matchAll:0, enumerate:0},
@@ -779,7 +779,7 @@ const DATA = [
  build: p => ({
    search:'\\s+', replace:p.to || '',
    tip:'Bật Match all để thay mọi khoảng trắng.'}),
- sample:'Video review Hari.mp4', matchAll:1, enumerate:0},
+ sample:'Video review NAMEK.mp4', matchAll:1, enumerate:0},
 
 {id:'06', name:'Xóa ký tự đặc biệt', cat:'Cơ bản',
  desc:'Xóa các ký tự đặc biệt được liệt kê.',
@@ -790,14 +790,14 @@ const DATA = [
    return {search:'[' + escapeCC(chars) + ']+', replace:'',
      tip:'Chỉ xóa những ký tự được liệt kê. Bật Match all để xóa mọi cụm xuất hiện.'};
  },
- sample:'Video!!! #Hari@2026.mp4', matchAll:1, enumerate:0},
+ sample:'Video!!! #NAMEK@2026.mp4', matchAll:1, enumerate:0},
 
 {id:'07', name:'Xóa số đầu tên', cat:'Cơ bản',
  desc:'Xóa số và dấu phân cách ở đầu tên.',
  params:[],
  build: () => ({search:'^\\d+[\\s._-]*', replace:'',
    tip:'Hữu ích khi tên file có số thứ tự đầu dòng.'}),
- sample:'001_Video_Hari.mp4', matchAll:0, enumerate:0},
+ sample:'001_Video_NAMEK.mp4', matchAll:0, enumerate:0},
 
 {id:'08', name:'Xóa số cuối tên', cat:'Cơ bản',
  desc:'Xóa dấu phân cách và số ở cuối tên.',
@@ -814,7 +814,7 @@ const DATA = [
    return {search:`^(.{0,${n}}).*$`, replace:'$1',
      tip:`Nhóm (.{0,${n}}) giữ tối đa ${n} ký tự; $1 đưa phần đó vào tên mới.`};
  },
- sample:'26K views · 179 reactions ｜ Lâu lắm em mới lên tối.mp4', matchAll:0, enumerate:0},
+ sample:'100K views · 9999 reactions ｜ Video xu hướng.mp4', matchAll:0, enumerate:0},
 
 {id:'10', name:'Giữ N ký tự đầu (mặc định 10)', cat:'Cắt & giữ',
  desc:'Chỉ giữ tối đa N ký tự đầu — mặc định 10.',
@@ -834,7 +834,7 @@ const DATA = [
    return {search:`^.*(.{${n}})$`, replace:'$1',
      tip:`Tên cần có ít nhất ${n} ký tự để lấy đủ ${n} ký tự cuối.`};
  },
- sample:'Video_Hari_2026_FINAL.mp4', matchAll:0, enumerate:0},
+ sample:'Video_NAMEK_2026_FINAL.mp4', matchAll:0, enumerate:0},
 
 {id:'12', name:'Xóa N ký tự đầu', cat:'Cắt & giữ',
  desc:'Xóa N ký tự đầu tiên.',
@@ -861,35 +861,35 @@ const DATA = [
  params:[],
  build: () => ({search:'^.*-(\\d+)$', replace:'$1',
    tip:'Lấy mã ID ở cuối tên; cần có dấu gạch ngang ngay trước dãy số.'}),
- sample:'Kim Na Na - Do Ngu Cao Cap-1887985932385822.mp4', matchAll:0, enumerate:0},
+ sample:'Facebook - Mark Zuck-0747354293858229.mp4', matchAll:0, enumerate:0},
 
 {id:'15', name:'Chỉ giữ chữ số', cat:'Lọc dữ liệu',
  desc:'Xóa tất cả ký tự không phải chữ số.',
  params:[],
  build: () => ({search:'\\D', replace:'',
    tip:'Bật Match all để xóa mọi ký tự không phải số.'}),
- sample:'Video_2026_Hari_123.mp4', matchAll:1, enumerate:0},
+ sample:'Video_2026_NAMEK_123.mp4', matchAll:1, enumerate:0},
 
 {id:'16', name:'Giữ phần trước dấu - đầu tiên', cat:'Lọc dữ liệu',
  desc:'Xóa dấu phân cách và nội dung phía sau.',
  params:[],
  build: () => ({search:' - .*$', replace:'',
    tip:"Giữ phần đứng trước cụm ' - ' đầu tiên."}),
- sample:'Hari - Video review - Ngày 25.mp4', matchAll:0, enumerate:0},
+ sample:'NAMEK - Video review - Ngày 25.mp4', matchAll:0, enumerate:0},
 
 {id:'17', name:'Giữ phần sau dấu - cuối', cat:'Lọc dữ liệu',
  desc:'Xóa nội dung trước dấu gạch ngang cuối.',
  params:[],
  build: () => ({search:'^.*-', replace:'',
    tip:'Giữ phần sau dấu gạch ngang cuối cùng.'}),
- sample:'Video - Review - Kim Na Na.mp4', matchAll:0, enumerate:0},
+ sample:'Video - Review - Viral video.mp4', matchAll:0, enumerate:0},
 
 {id:'18', name:'Xóa nội dung trong ngoặc vuông', cat:'Lọc dữ liệu',
  desc:'Xóa nội dung nằm trong [ ].',
  params:[],
  build: () => ({search:'\\[[^\\]]*\\]', replace:'',
    tip:'Bật Match all nếu có nhiều cặp ngoặc vuông.'}),
- sample:'Video [1080p] Hari.mp4', matchAll:1, enumerate:0},
+ sample:'Video [1080p] NAMEK.mp4', matchAll:1, enumerate:0},
 
 {id:'19', name:'Đổi dấu gạch ngang', cat:'Chuẩn hóa',
  desc:'Thay dấu gạch ngang bằng ký tự khác.',
@@ -900,7 +900,7 @@ const DATA = [
  build: p => ({
    search:p.from || '-', replace:p.to ?? '_',
    tip:'Bật Match all để thay mọi dấu xuất hiện.'}),
- sample:'Hari-Video-Review.mp4', matchAll:1, enumerate:0},
+ sample:'NAMEK-Video-Review.mp4', matchAll:1, enumerate:0},
 
 {id:'20', name:'Xóa dấu ngoặc', cat:'Chuẩn hóa',
  desc:'Xóa dấu ngoặc đơn, ngoặc vuông và dấu cách.',
@@ -911,21 +911,21 @@ const DATA = [
    return {search:'[' + escapeCC(chars) + ']', replace:'',
      tip:'Bật Match all để xóa mọi ký tự được liệt kê.'};
  },
- sample:'Video (Hari) [2026].mp4', matchAll:1, enumerate:0},
+ sample:'Video (NAMEK) [2026].mp4', matchAll:1, enumerate:0},
 
 {id:'21', name:'Gộp nhiều dấu cách', cat:'Chuẩn hóa',
  desc:'Thay từ hai khoảng trắng liên tiếp bằng một.',
  params:[],
  build: () => ({search:'\\s{2,}', replace:' ',
    tip:'Bật Match all để xử lý mọi cụm khoảng trắng.'}),
- sample:'Video    review     Hari.mp4', matchAll:1, enumerate:0},
+ sample:'Video    review     NAMEK.mp4', matchAll:1, enumerate:0},
 
 {id:'22', name:'Đổi định dạng ngày', cat:'Chuẩn hóa',
  desc:'Chuyển DD-MM-YYYY thành YYYY-MM-DD.',
  params:[],
  build: () => ({search:'(\\d{2})-(\\d{2})-(\\d{4})', replace:'$3-$2-$1',
    tip:'Nhóm 1 là ngày, nhóm 2 là tháng, nhóm 3 là năm.'}),
- sample:'25-12-2026_Hari.mp4', matchAll:0, enumerate:0},
+ sample:'25-12-2026_NAMEK.mp4', matchAll:0, enumerate:0},
 
 {id:'23', name:'Đưa mã SP lên đầu', cat:'Chuẩn hóa',
  desc:'Đưa mã sản phẩm từ cuối tên lên đầu.',
@@ -935,7 +935,7 @@ const DATA = [
    return {search:`^(.*)-(${pre}\\d+)$`, replace:'$2_$1',
      tip:'Nhóm 1 là phần tên, nhóm 2 là mã sản phẩm.'};
  },
- sample:'Kem duong da Hari-SP123.mp4', matchAll:0, enumerate:0},
+ sample:'Ten san pham NAMEK-SP123.mp4', matchAll:0, enumerate:0},
 
 {id:'24', name:'Đánh số 001 trở đi', cat:'Đánh số',
  desc:'Tạo tên Anh_001, Anh_002…',
@@ -1000,21 +1000,21 @@ const DATA = [
  params:[],
  build: () => ({search:'', replace:'aa',
    tip:'Dùng Text formatting → aa; không cần Regex.'}),
- sample:'HARI_Body_Lotion.JPG', matchAll:0, enumerate:0},
+ sample:'NAMEK_Rock_Bull.JPG', matchAll:0, enumerate:0},
 
 {id:'29', name:'Chữ hoa', cat:'Định dạng chữ',
  desc:'Chuyển tên file thành chữ hoa.',
  params:[],
  build: () => ({search:'', replace:'AA',
    tip:'Dùng Text formatting → AA; không cần Regex.'}),
- sample:'hari_body_lotion.jpg', matchAll:0, enumerate:0},
+ sample:'NAMEK_Rock_Bull.jpg', matchAll:0, enumerate:0},
 
 {id:'30', name:'Viết hoa từng từ', cat:'Định dạng chữ',
  desc:'Viết hoa chữ cái đầu mỗi từ.',
  params:[],
  build: () => ({search:'', replace:'Aa Aa',
    tip:'Dùng Text formatting → Aa Aa; không cần Regex.'}),
- sample:'hari body lotion.jpg', matchAll:0, enumerate:0}
+ sample:'NAMEK body lotion.jpg', matchAll:0, enumerate:0}
 ];
 
 /* ══════════════════════════════════════════════════════
