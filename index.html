@@ -1,0 +1,2832 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReNamek — Đổi tên file &amp; thư mục hàng loạt</title>
+<meta name="description" content="ReNamek: công cụ đổi tên file và thư mục hàng loạt ngay trên trình duyệt, tương thích hoàn toàn với PowerRename (PowerToys).">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232563eb'/%3E%3Cstop offset='1' stop-color='%230284c7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='800' fill='white' text-anchor='middle'%3ERN%3C/text%3E%3C/svg%3E">
+<script>
+(function(){
+  try{
+    var t = localStorage.getItem('rnk-theme') || localStorage.getItem('pr-theme');
+    if(!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  }catch(e){}
+})();
+</script>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f2f5f9; --surface:#ffffff; --surface-2:#f7f9fc; --surface-3:#eef2f7;
+  --ink:#0f172a; --ink-2:#334155; --muted:#64748b; --line:#e2e8f0; --line-strong:#cbd5e1;
+  --accent:#2563eb; --accent-hover:#1d4ed8; --accent-2:#0284c7; --accent-soft:#eff6ff; --accent-line:#bfdbfe;
+  --ring:rgba(37,99,235,.18);
+  --ok:#047857; --ok-soft:#ecfdf5; --ok-line:#a7f3d0;
+  --warn:#b45309; --warn-soft:#fffbeb; --warn-line:#fde68a;
+  --danger:#dc2626; --danger-soft:#fef2f2; --danger-line:#fecaca;
+  --mark:#fef08a;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.04);
+  --shadow:0 1px 3px rgba(15,23,42,.05), 0 10px 28px -8px rgba(15,23,42,.07);
+}
+html[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0a0f18; --surface:#111827; --surface-2:#0d1421; --surface-3:#1a2436;
+  --ink:#f1f5f9; --ink-2:#cbd5e1; --muted:#8b9bb4; --line:#1e293b; --line-strong:#334155;
+  --accent:#60a5fa; --accent-hover:#93c5fd; --accent-2:#38bdf8; --accent-soft:rgba(59,130,246,.14); --accent-line:rgba(96,165,250,.32);
+  --ring:rgba(96,165,250,.24);
+  --ok:#34d399; --ok-soft:rgba(16,185,129,.12); --ok-line:rgba(52,211,153,.28);
+  --warn:#fbbf24; --warn-soft:rgba(245,158,11,.12); --warn-line:rgba(251,191,36,.3);
+  --danger:#f87171; --danger-soft:rgba(239,68,68,.12); --danger-line:rgba(248,113,113,.3);
+  --mark:rgba(250,204,21,.24);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+  --shadow:0 2px 6px rgba(0,0,0,.35), 0 14px 32px -8px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{scroll-behavior:smooth}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:14px/1.55 "Inter","SF Pro Text","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  transition:background .22s ease,color .22s ease;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed}
+.mono{font-family:"JetBrains Mono","Cascadia Code","SF Mono",Consolas,ui-monospace,monospace}
+
+.shell{max-width:1260px;margin:0 auto;padding:18px 20px 44px}
+
+/* ── Topbar / Header ──────────────────────────────── */
+header{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding-bottom:16px;margin-bottom:18px;border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{
+  width:42px;height:42px;flex:none;border-radius:11px;
+  background:linear-gradient(135deg,#2563eb,#0284c7);
+  color:#fff;display:grid;place-items:center;
+  font-weight:800;font-size:15px;letter-spacing:-.4px;
+  box-shadow:0 4px 12px rgba(37,99,235,.26);
+}
+.brand-text{min-width:0}
+.brand-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+h1{font-size:20px;font-weight:800;letter-spacing:-.45px;margin:0;line-height:1.15}
+.ver{
+  font-size:10.5px;font-weight:700;color:var(--accent);background:var(--accent-soft);
+  border:1px solid var(--accent-line);border-radius:6px;padding:1px 6px;letter-spacing:.2px;
+}
+.tagline{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head-actions{display:flex;align-items:center;gap:8px;flex:none}
+.tag{
+  border:1px solid var(--line);background:var(--surface);border-radius:9px;
+  padding:6px 11px;color:var(--ink-2);font-size:12px;font-weight:500;white-space:nowrap;
+  box-shadow:var(--shadow-sm);
+}
+.tag-btn{
+  border:1px solid var(--line);background:var(--surface);border-radius:9px;
+  padding:6px 11px;color:var(--ink-2);font-size:12px;font-weight:600;white-space:nowrap;
+  box-shadow:var(--shadow-sm);transition:.15s;
+}
+.tag-btn:hover{border-color:var(--accent);color:var(--accent)}
+.tag-btn.active-files{border-color:var(--ok-line);background:var(--ok-soft);color:var(--ok)}
+.icon-btn{
+  width:36px;height:36px;display:grid;place-items:center;
+  border:1px solid var(--line);background:var(--surface);border-radius:9px;
+  color:var(--ink-2);transition:.15s;box-shadow:var(--shadow-sm);
+}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent)}
+.icon-btn svg{width:17px;height:17px}
+
+/* ── Layout & Panels ──────────────────────────────── */
+.layout{display:grid;grid-template-columns:305px minmax(0,1fr);gap:18px;align-items:start}
+.panel{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:14px;box-shadow:var(--shadow);
+}
+body.busy .sidebar, body.busy .detail, body.busy .preview{pointer-events:none;opacity:.55}
+
+/* ── Sidebar ──────────────────────────────────────── */
+.sidebar{
+  padding:14px;position:sticky;top:16px;
+  max-height:calc(100vh - 32px);display:flex;flex-direction:column;
+}
+.searchbox{position:relative;flex:none}
+.searchbox svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted);pointer-events:none}
+.search{
+  width:100%;border:1px solid var(--line);background:var(--surface-2);
+  border-radius:9px;padding:8.5px 32px 8.5px 33px;outline:none;font-size:13px;
+  transition:border-color .15s,box-shadow .15s,background .15s;
+}
+.search::placeholder{color:var(--muted)}
+.search:focus{border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px var(--ring)}
+.kbd{
+  position:absolute;right:9px;top:50%;transform:translateY(-50%);pointer-events:none;
+  font:600 10.5px/1 ui-monospace,Consolas,monospace;color:var(--muted);
+  background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:3px 6px;
+}
+.cats{display:flex;flex-wrap:wrap;gap:5px;margin-top:11px;flex:none}
+.cat{
+  display:inline-flex;align-items:center;gap:5px;
+  border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);
+  padding:4px 9px;border-radius:8px;font-size:12px;font-weight:500;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.cat:hover{background:var(--surface-3);color:var(--ink)}
+.cat.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+html[data-theme="dark"] .cat.active{color:#061224}
+.cat .count{font-size:10.5px;opacity:.7;font-variant-numeric:tabular-nums}
+.listhead{
+  display:flex;justify-content:space-between;align-items:center;
+  margin:13px 2px 7px;font-size:10.5px;font-weight:750;color:var(--muted);letter-spacing:.7px;
+  flex:none;
+}
+.items{display:grid;gap:3px;overflow:auto;padding-right:3px;min-height:120px;align-content:start}
+.items::-webkit-scrollbar{width:6px}
+.items::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:3px}
+.item{
+  display:flex;align-items:center;gap:9px;text-align:left;
+  padding:7.5px 9px;border:1px solid transparent;border-radius:9px;
+  background:transparent;transition:background .14s,border-color .14s,box-shadow .14s;
+}
+.item:hover{background:var(--surface-2)}
+.item.active{
+  background:var(--accent-soft);border-color:var(--accent-line);
+  box-shadow:inset 3px 0 0 var(--accent);
+}
+.num{
+  width:26px;height:26px;flex:none;border-radius:7px;
+  background:var(--surface-2);color:var(--muted);border:1px solid var(--line);
+  display:grid;place-items:center;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;
+}
+.item.active .num{background:var(--accent);border-color:var(--accent);color:#fff}
+html[data-theme="dark"] .item.active .num{color:#061224}
+.itembody{min-width:0}
+.item strong{display:block;font-size:12.5px;font-weight:600;line-height:1.3;color:var(--ink)}
+.item small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+.item .web{color:var(--accent-2);font-weight:650}
+.empty{margin:16px 4px;font-size:12.5px;color:var(--muted);text-align:center}
+
+/* ── Main Workbench & Step Headers ────────────────── */
+.content{display:grid;gap:14px;min-width:0}
+.step-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.step-title{display:flex;align-items:center;gap:9px;min-width:0}
+.step-num{
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;
+  color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-line);
+  border-radius:6px;padding:3px 7px;flex:none;
+}
+.step-num.ok{color:var(--ok);background:var(--ok-soft);border-color:var(--ok-line)}
+.step-num.neutral{color:var(--ink-2);background:var(--surface-3);border-color:var(--line)}
+.step-heading{font-size:13.5px;font-weight:750;color:var(--ink);margin:0;letter-spacing:-.15px}
+.step-sub{font-size:11.5px;color:var(--muted);font-weight:500}
+.en-note{font-size:11px;font-weight:500;color:var(--muted);letter-spacing:0;text-transform:none}
+
+/* ── Step 1: Detail & Formula ─────────────────────── */
+.detail{padding:18px 22px}
+.detailtop{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.detail-meta-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.kicker{font-size:11px;color:var(--muted);font-weight:650}
+h2{font-size:20px;font-weight:800;letter-spacing:-.4px;margin:0 0 4px;line-height:1.25}
+.desc{margin:0;color:var(--ink-2);font-size:13px}
+.detail-actions{display:flex;align-items:center;gap:6px;flex:none}
+.badge{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:8px;
+  padding:4px 9px;color:var(--muted);font-size:11px;font-weight:700;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+
+.subsec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.subsec-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  margin-bottom:10px;
+}
+.subsec-title{font-size:10.5px;font-weight:750;letter-spacing:.75px;color:var(--muted);text-transform:uppercase}
+
+.params{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px 12px}
+.param{display:flex;flex-direction:column;gap:5px;min-width:0}
+.param.wide{grid-column:1/-1}
+.param-label{font-size:12px;color:var(--ink-2);font-weight:600}
+.param-input,.select{
+  border:1px solid var(--line-strong);background:var(--surface-2);
+  border-radius:8px;padding:8px 10px;font-size:13px;outline:none;
+  transition:border-color .15s,box-shadow .15s,background .15s;width:100%;min-width:0;
+}
+.param-input{font-family:"JetBrains Mono","Cascadia Code",Consolas,ui-monospace,monospace}
+.param-input:focus,.select:focus{border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px var(--ring)}
+.param-input.bad{border-color:var(--danger);box-shadow:0 0 0 3px rgba(220,38,38,.14)}
+
+/* Options grid: row 1 = 3 toggles with VN captions, row 2 = 2 selects */
+.opts-toggles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opts-selects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.toggle{
+  display:flex;align-items:flex-start;gap:8px;
+  cursor:pointer;user-select:none;padding:8px 10px;border:1px solid var(--line);
+  border-radius:9px;background:var(--surface-2);transition:.15s;
+}
+.toggle:hover:not(.locked){border-color:var(--line-strong);background:var(--surface)}
+.toggle input{accent-color:var(--accent);cursor:pointer;margin:3px 0 0;flex:none}
+.toggle-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.toggle-txt strong{font-size:12px;font-weight:650;color:var(--ink);line-height:1.25}
+.toggle-txt .en-note{font-size:11px;line-height:1.3}
+.toggle.on{border-color:var(--accent-line);background:var(--accent-soft)}
+.toggle.on .toggle-txt strong{color:var(--accent)}
+.toggle.locked{opacity:.62;cursor:not-allowed}
+.toggle.locked input{cursor:not-allowed}
+.field{display:flex;flex-direction:column;gap:5px}
+.field-lbl{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--ink);font-weight:650}
+
+/* Search / Replace 2-column split */
+.codegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.codeblock{min-width:0}
+.label{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:10.5px;font-weight:750;letter-spacing:.7px;color:var(--ink-2);margin-bottom:5px}
+.codebar{
+  display:flex;align-items:center;gap:8px;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:9px;padding:6px 6px 6px 11px;min-height:40px;
+}
+.codebar code{font:12.5px/1.5 "JetBrains Mono",Consolas,"SF Mono",ui-monospace,monospace;flex:1;min-width:0;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.codebar code.dim{color:var(--muted);font-style:italic;font-family:inherit;font-size:12px}
+.copy{
+  flex:none;border:1px solid var(--line);background:var(--surface);
+  border-radius:7px;padding:5px 9px;font-size:11px;font-weight:600;color:var(--ink-2);transition:.15s;white-space:nowrap;
+}
+.copy:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.copy:disabled{opacity:.42}
+.copy.ok{border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
+
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.meta span{
+  display:inline-flex;align-items:baseline;gap:4px;
+  font-size:11px;border:1px solid var(--line);border-radius:7px;padding:3px 8px;
+  color:var(--ink-2);background:var(--surface-2);
+}
+.meta .vi{font-style:normal;color:var(--muted);font-size:10.5px}
+.meta b{color:var(--ink);font-weight:700}
+.meta .warn-chip{border-color:var(--warn-line);background:var(--warn-soft);color:var(--warn);font-weight:600}
+.meta .warn-chip b,.meta .warn-chip .vi{color:inherit}
+.meta .web-chip{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent);font-weight:650}
+
+.tip{margin-top:11px;padding:9px 12px;background:var(--surface-2);border-radius:9px;color:var(--ink-2);font-size:12px;border-left:3px solid var(--accent)}
+.tip.err{border-left-color:var(--danger);background:var(--danger-soft);color:var(--danger);font-weight:500}
+.tip code{font:600 11.5px ui-monospace,Consolas,monospace;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.detail-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
+.copyall{
+  border:1px solid var(--accent-line);background:var(--accent-soft);
+  color:var(--accent);font-weight:650;border-radius:8px;padding:7px 13px;font-size:12px;transition:.15s;
+}
+.copyall:hover:not(:disabled){border-color:var(--accent);background:var(--accent);color:#fff}
+html[data-theme="dark"] .copyall:hover:not(:disabled){color:#061224}
+.copyall:disabled{opacity:.48}
+.copyall.ok{border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
+
+/* ── Buttons ──────────────────────────────────────── */
+.primary-btn{
+  border:1px solid var(--accent);background:var(--accent);color:#fff;
+  font-weight:650;border-radius:9px;padding:8px 14px;font-size:12.5px;transition:.15s;white-space:nowrap;
+  box-shadow:0 1px 2px rgba(37,99,235,.22);
+}
+html[data-theme="dark"] .primary-btn{color:#061224}
+.primary-btn:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
+.primary-btn:disabled{opacity:.48;box-shadow:none}
+.secondary-btn{
+  border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);
+  font-weight:600;border-radius:9px;padding:8px 14px;font-size:12.5px;transition:.15s;white-space:nowrap;
+}
+.secondary-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.secondary-btn:disabled{opacity:.48}
+.mini-btn{
+  border:1px solid var(--line);background:var(--surface-2);
+  color:var(--ink-2);border-radius:7px;padding:5px 10px;font-size:11.5px;font-weight:600;transition:.15s;white-space:nowrap;
+}
+.mini-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent);background:var(--surface)}
+.mini-btn:disabled{opacity:.48}
+.mini-btn.warnbtn{border-color:var(--warn-line);background:var(--warn-soft);color:var(--warn);font-weight:650}
+
+/* ── Step 2: Sample Live Preview ──────────────────── */
+.preview{padding:16px 22px}
+.sample-body{margin-top:12px}
+.textinput{
+  width:100%;border:1px solid var(--line-strong);border-radius:9px;padding:9px 11px;outline:none;background:var(--surface-2);
+  font:12.5px/1.6 "JetBrains Mono",Consolas,ui-monospace,monospace;transition:border-color .15s,box-shadow .15s,background .15s;resize:vertical;min-height:60px;
+}
+.textinput:focus{border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px var(--ring)}
+.sample-out{margin-top:10px;display:grid;gap:5px}
+.previewnote{margin:9px 0 0;font-size:11.5px;color:var(--muted)}
+
+/* ── Step 3: Real Files on Machine ────────────────── */
+.files{padding:18px 22px;position:relative}
+.files-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.files-head .step-title{flex:1;min-width:200px}
+.roots{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px}
+.root-chip{
+  display:inline-flex;align-items:center;gap:6px;font-size:12px;
+  padding:4px 7px 4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);
+  max-width:100%;
+}
+.root-chip .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px;font-weight:650;color:var(--ink)}
+.root-chip .cnt{color:var(--muted);font-variant-numeric:tabular-nums;font-size:11.5px}
+.root-chip.pending{border-color:var(--warn-line);background:var(--warn-soft);color:var(--warn)}
+.root-chip.ro{border-color:var(--accent-line);background:var(--accent-soft)}
+.root-chip .x{border:0;background:transparent;color:var(--muted);width:20px;height:20px;border-radius:6px;display:grid;place-items:center;padding:0;font-size:12px}
+.root-chip .x:hover{background:var(--danger-soft);color:var(--danger)}
+
+.dropzone{
+  border:1.5px dashed var(--line-strong);border-radius:12px;padding:22px 18px;text-align:center;
+  background:var(--surface-2);color:var(--muted);font-size:12.5px;transition:.15s;margin-bottom:12px;
+}
+.dropzone b{color:var(--ink)}
+.dropzone-icon{
+  width:42px;height:42px;margin:0 auto 8px;border-radius:11px;
+  background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line);
+  display:grid;place-items:center;
+}
+.dropzone-icon svg{width:21px;height:21px}
+.files.drag::after{
+  content:"Thả vào đây để thêm file hoặc thư mục";position:absolute;inset:8px;border-radius:12px;
+  border:2px dashed var(--accent);background:color-mix(in srgb, var(--accent-soft) 92%, var(--surface));
+  display:grid;place-items:center;font-weight:750;color:var(--accent);font-size:15px;z-index:5;pointer-events:none;
+}
+.src-opts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px;align-items:center}
+.src-opts .src-pill{
+  display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);font-weight:500;
+  cursor:pointer;user-select:none;padding:5px 10px;border:1px solid var(--line);
+  border-radius:8px;background:var(--surface-2);transition:.15s;
+}
+.src-opts .src-pill input{accent-color:var(--accent);cursor:pointer;margin:0}
+.src-opts .src-pill.on{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.src-opts .extf{
+  display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);font-weight:500;
+  border:1px solid var(--line);border-radius:8px;padding:3px 6px 3px 10px;background:var(--surface);
+}
+.src-opts .extf input{border:0;outline:none;background:transparent;width:125px;font:12px ui-monospace,Consolas,monospace;padding:3px 2px}
+
+.file-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-bottom:9px;font-size:12px;color:var(--ink-2)}
+.file-toolbar label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none;font-weight:500}
+.file-toolbar input[type=checkbox]{accent-color:var(--accent)}
+.file-toolbar .listfilter{border:1px solid var(--line-strong);background:var(--surface-2);border-radius:8px;padding:5px 10px;font-size:12px;outline:none;width:175px}
+.file-toolbar .listfilter:focus{border-color:var(--accent);background:var(--surface)}
+.file-toolbar .select{width:auto;padding:5px 9px;font-size:12px}
+.file-stats{margin-left:auto;font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted)}
+.file-stats b{color:var(--ink);font-weight:700}
+.file-stats .bad{color:var(--danger)}
+.file-stats .good{color:var(--ok)}
+.file-stats .wrn{color:var(--warn)}
+
+.file-list{
+  display:grid;gap:4px;max-height:460px;overflow:auto;align-content:start;
+  border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface-2);
+}
+.file-list::-webkit-scrollbar{width:8px}
+.file-list::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:4px}
+.file-row{
+  display:flex;align-items:center;gap:9px;padding:7px 10px;
+  border-radius:8px;background:var(--surface);border:1px solid var(--line);
+  transition:background .14s,border-color .14s;cursor:pointer;user-select:none;
+}
+.file-row:hover{border-color:var(--accent-line)}
+.file-row input[type="checkbox"]{accent-color:var(--accent);flex:none;cursor:pointer;margin:0}
+.file-row.unchanged{opacity:.62}
+.file-row.unsel{opacity:.52}
+.file-row.renamed{background:var(--ok-soft);border-color:var(--ok-line)}
+.file-row.error{background:var(--danger-soft);border-color:var(--danger-line)}
+.file-row.warn{background:var(--warn-soft);border-color:var(--warn-line)}
+.file-row.sample{cursor:default}
+.ico{flex:none;font-size:13px;width:16px;text-align:center}
+.file-main{flex:1;min-width:0}
+.file-names{display:flex;align-items:center;gap:8px;min-width:0;font-family:"JetBrains Mono",Consolas,ui-monospace,monospace;font-size:12px}
+.file-names .old{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto;min-width:40px;max-width:48%}
+.file-names .rel{color:var(--muted);opacity:.75}
+.file-names .arrow{color:var(--muted);flex:none}
+.file-names .new{color:var(--ink);overflow-wrap:anywhere;flex:1 1 0;min-width:0}
+.file-names .new mark{background:var(--mark);color:inherit;border-radius:2px;padding:0}
+.file-names .unchanged-tag{font-style:italic;color:var(--muted);font-size:11.5px;font-family:inherit}
+.row-note{font-size:11px;margin-top:2px;color:var(--danger)}
+.row-note.w{color:var(--warn)}
+.file-status{font-size:10px;font-weight:750;flex:none;padding:2.5px 7px;border-radius:6px;letter-spacing:.3px;text-transform:uppercase;white-space:nowrap}
+.file-status.ok{color:var(--ok);background:var(--ok-soft);border:1px solid var(--ok-line)}
+.file-status.err{color:var(--danger);background:var(--danger-soft);border:1px solid var(--danger-line)}
+.file-status.warn{color:var(--warn);background:var(--warn-soft);border:1px solid var(--warn-line)}
+.file-status.none{color:var(--muted);background:var(--surface-2);border:1px solid var(--line)}
+.list-empty{padding:18px;text-align:center;color:var(--muted);font-size:12.5px}
+.list-more{padding:8px;text-align:center;color:var(--muted);font-size:11.5px}
+
+.progress{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .15s}
+.file-actions{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}
+.file-actions .spacer{flex:1}
+.fs-hint{margin:8px 0 0;font-size:11.5px;color:var(--muted)}
+.fs-warning{display:block;padding:9px 12px;background:var(--warn-soft);border:1px solid var(--warn-line);border-radius:8px;color:var(--warn);font-size:12px;margin-top:10px;text-align:left}
+
+.export-row{
+  display:flex;gap:7px;align-items:center;flex-wrap:wrap;
+  margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);
+}
+.export-row .lbl{font-weight:750;letter-spacing:.6px;font-size:10px;margin-right:2px;color:var(--muted)}
+.exp-btn{
+  display:inline-flex;align-items:baseline;gap:5px;
+  border:1px solid var(--line);background:var(--surface-2);color:var(--ink);
+  border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:600;transition:.15s;
+}
+.exp-btn small{font-size:10.5px;font-weight:500;color:var(--muted)}
+.exp-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent);background:var(--surface)}
+
+.rename-log{margin-top:12px;padding:10px 12px;background:var(--surface-2);border-radius:9px;border-left:3px solid var(--accent);font-size:11.5px;max-height:180px;overflow:auto}
+.log-line{font:11.5px/1.6 ui-monospace,Consolas,monospace;padding:1px 0;overflow-wrap:anywhere}
+.log-line.ok{color:var(--ok)}
+.log-line.error{color:var(--danger)}
+.log-line.info{color:var(--ink);font-weight:700}
+
+/* ── Reference & Explain ──────────────────────────── */
+.explain{padding:18px 22px}
+.callout{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;margin:12px 0;background:var(--warn-soft);border:1px solid var(--warn-line);border-radius:10px;color:var(--warn);font-size:12px;line-height:1.6}
+.callout svg{width:16px;height:16px;flex:none;margin-top:3px}
+.callout b{color:inherit}
+.callout code{font:600 11.5px/1 ui-monospace,Consolas,monospace;background:var(--surface);color:var(--warn);border:1px solid var(--warn-line);border-radius:4px;padding:1px 5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0 10px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;padding:4px 9px;border-radius:8px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2)}
+.chip code{font:650 11.5px/1 ui-monospace,Consolas,monospace;color:var(--accent)}
+.explain p{font-size:12.5px;color:var(--ink-2);margin:0 0 8px;line-height:1.6}
+.explain p b{color:var(--ink)}
+.explain a{color:var(--accent);text-decoration:none;font-weight:600}
+.explain a:hover{text-decoration:underline}
+.explain details{
+  margin-top:8px;font-size:12px;color:var(--ink-2);
+  border:1px solid var(--line);border-radius:9px;padding:8px 12px;background:var(--surface-2);
+}
+.explain summary{cursor:pointer;color:var(--ink);font-weight:650;list-style:none;display:flex;align-items:center;justify-content:space-between}
+.explain summary::after{content:"▾";color:var(--muted);transition:transform .15s}
+.explain details[open] summary{margin-bottom:8px}
+.explain details[open] summary::after{transform:rotate(180deg)}
+.tok{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:11.5px;margin:4px 0 6px}
+.tok code{font:600 11.5px ui-monospace,Consolas,monospace;color:var(--accent)}
+
+.footer{color:var(--muted);text-align:center;font-size:11.5px;margin-top:20px;opacity:.9}
+.toast{
+  position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;
+  background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;font-size:12.5px;font-weight:500;
+  box-shadow:0 10px 30px rgba(0,0,0,.25);transition:.25s;z-index:50;max-width:min(92vw,560px);text-align:center;pointer-events:none;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{background:var(--danger);color:#fff}
+.toast.ok{background:var(--ok);color:#fff}
+
+@media(max-width:1020px){
+  .opts-toggles{grid-template-columns:1fr}
+  .codegrid{grid-template-columns:1fr}
+}
+@media(max-width:860px){
+  .shell{padding:14px 12px 32px}
+  .layout{grid-template-columns:1fr}
+  .sidebar{position:static;max-height:none}
+  .items{max-height:240px;grid-template-columns:1fr 1fr}
+  .head-actions .tag, #jumpGuide{display:none}
+  .tagline{display:none}
+  h1{font-size:18px}
+  .opts-selects{grid-template-columns:1fr}
+  .file-names{flex-wrap:wrap}
+  .file-names .old{max-width:100%}
+  .file-stats{margin-left:0;width:100%}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header>
+    <div class="brand">
+      <div class="logo">RN</div>
+      <div class="brand-text">
+        <div class="brand-row">
+          <h1>ReNamek</h1>
+          <span class="ver">v2.1</span>
+        </div>
+        <div class="tagline">Đổi tên file &amp; thư mục hàng loạt · Tương thích công thức PowerRename <span class="en-note">(bộ công cụ Microsoft PowerToys)</span></div>
+      </div>
+    </div>
+    <div class="head-actions">
+      <button id="headFilesTag" class="tag-btn active-files" hidden></button>
+      <span class="tag" id="headTag"></span>
+      <button id="jumpGuide" class="tag-btn" title="Xem giải thích ký hiệu và bảng biến">Hướng dẫn</button>
+      <button id="theme" class="icon-btn" aria-label="Chuyển chế độ sáng/tối"></button>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <aside class="panel sidebar">
+      <div class="searchbox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+        <input id="filter" class="search" type="search" placeholder="Tìm công thức…" autocomplete="off">
+        <kbd class="kbd" title="Nhấn phím / để tìm nhanh">/</kbd>
+      </div>
+      <nav id="cats" class="cats" aria-label="Danh mục công thức"></nav>
+      <div class="listhead"><span>DANH SÁCH CÔNG THỨC</span><span id="total"></span></div>
+      <div id="items" class="items"></div>
+    </aside>
+
+    <main class="content">
+
+      <!-- ═════════ BƯỚC 1: CÔNG THỨC & TÙY CHỌN ═════════ -->
+      <section class="panel detail">
+        <div class="detailtop">
+          <div>
+            <div class="detail-meta-top">
+              <span class="step-num">Bước 1</span>
+              <span id="category" class="kicker"></span>
+            </div>
+            <h2 id="name"></h2>
+            <p id="desc" class="desc"></p>
+          </div>
+          <div class="detail-actions">
+            <button id="resetRecipe" class="mini-btn" title="Đặt lại tham số và tùy chọn của công thức này về mặc định">↺ Mặc định</button>
+            <div id="num" class="badge"></div>
+          </div>
+        </div>
+
+        <div id="paramsWrap" class="subsec" hidden>
+          <div class="subsec-head">
+            <span class="subsec-title">Tham số tùy chỉnh</span>
+            <span class="en-note">Thay đổi giá trị để cập nhật kết quả xem trước ngay lập tức</span>
+          </div>
+          <div id="params" class="params"></div>
+        </div>
+
+        <div class="subsec">
+          <div class="subsec-head">
+            <span class="subsec-title">Tùy chọn khớp &amp; định dạng</span>
+            <span class="en-note">Tương ứng các ô tích trong hộp thoại PowerRename</span>
+          </div>
+          <div class="opts-toggles">
+            <label class="toggle" id="optRegexL">
+              <input type="checkbox" id="optRegex">
+              <span class="toggle-txt">
+                <strong>Use regular expressions</strong>
+                <span class="en-note">Dùng biểu thức chính quy (ký tự đại diện)</span>
+              </span>
+            </label>
+            <label class="toggle" id="optAllL">
+              <input type="checkbox" id="optAll">
+              <span class="toggle-txt">
+                <strong>Match all occurrences</strong>
+                <span class="en-note">Thay tất cả các chỗ khớp trong tên</span>
+              </span>
+            </label>
+            <label class="toggle" id="optCaseL">
+              <input type="checkbox" id="optCase">
+              <span class="toggle-txt">
+                <strong>Case sensitive</strong>
+                <span class="en-note">Phân biệt chữ HOA / chữ thường</span>
+              </span>
+            </label>
+          </div>
+          <div class="opts-selects">
+            <label class="field">
+              <span class="field-lbl">Apply to <span class="en-note">(Áp dụng cho)</span></span>
+              <select id="optScope" class="select">
+                <option value="name">Filename only — chỉ phần tên</option>
+                <option value="ext">Extension only — chỉ phần đuôi</option>
+                <option value="all">Filename + extension — cả tên và đuôi</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-lbl">Text formatting <span class="en-note">(Định dạng kiểu chữ)</span></span>
+              <select id="optFormat" class="select">
+                <option value="">Không đổi kiểu chữ</option>
+                <option value="aa">aa — chữ thường (lowercase)</option>
+                <option value="AA">AA — CHỮ HOA (UPPERCASE)</option>
+                <option value="Aa a">Aa a — Viết hoa đầu câu (Title case)</option>
+                <option value="Aa Aa">Aa Aa — Viết Hoa Từng Từ (Capitalize every word)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="subsec">
+          <div class="subsec-head">
+            <span class="subsec-title">Biểu thức PowerRename sinh ra</span>
+            <span class="en-note">Dùng để đối chiếu hoặc sao chép sang PowerToys</span>
+          </div>
+          <div class="codegrid">
+            <div class="codeblock">
+              <div class="label">SEARCH FOR <span class="en-note">(Ô tìm kiếm)</span></div>
+              <div class="codebar"><code id="searchCode"></code><button class="copy" id="copySearch">Sao chép</button></div>
+            </div>
+            <div class="codeblock">
+              <div class="label">REPLACE WITH <span class="en-note">(Ô thay thế)</span></div>
+              <div class="codebar"><code id="replaceCode"></code><button class="copy" id="copyReplace">Sao chép</button></div>
+            </div>
+          </div>
+
+          <div class="meta" id="metaChips"></div>
+          <div id="tip" class="tip"></div>
+          <div id="errTip" class="tip err" hidden></div>
+          <div class="detail-foot">
+            <button id="copyBoth" class="copyall">▣&nbsp;&nbsp;Sao chép cả công thức (dán vào PowerRename)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═════════ BƯỚC 2: THỬ NHANH ═════════ -->
+      <section class="panel preview">
+        <div class="step-bar">
+          <div class="step-title">
+            <span class="step-num ok">Bước 2</span>
+            <h3 class="step-heading">Thử nhanh với tên mẫu</h3>
+            <span class="step-sub">· mỗi dòng 1 tên · thêm <code>/</code> ở cuối nếu là thư mục</span>
+          </div>
+          <button id="toggleSample" class="mini-btn" aria-expanded="true">Thu gọn</button>
+        </div>
+        <div id="sampleBody" class="sample-body">
+          <textarea id="sample" class="textinput" rows="2" spellcheck="false" autocomplete="off"></textarea>
+          <div id="sampleOut" class="sample-out"></div>
+          <p id="previewNote" class="previewnote" hidden></p>
+        </div>
+      </section>
+
+      <!-- ═════════ BƯỚC 3: ĐỔI TÊN THẬT ═════════ -->
+      <section class="panel files" id="filesPanel">
+        <div class="files-head">
+          <div class="step-title">
+            <span class="step-num">Bước 3</span>
+            <h3 class="step-heading">Đổi tên thật trên máy</h3>
+          </div>
+          <button id="addFolder" class="primary-btn">📁 Chọn thư mục</button>
+          <button id="addFiles" class="secondary-btn">📄 Chọn file lẻ</button>
+          <button id="rescan" class="mini-btn" title="Quét lại các thư mục từ ổ đĩa" hidden>↻ Quét lại</button>
+          <button id="clearAll" class="mini-btn" title="Bỏ toàn bộ danh sách (không xóa file trên máy)" hidden>✕ Xóa danh sách</button>
+        </div>
+
+        <div id="roots" class="roots" hidden></div>
+
+        <div id="dropzone" class="dropzone">
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.4.6l1.4 1.4a2 2 0 0 0 1.4.6H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M12 11v6"/><path d="m9.5 13.5 2.5-2.5 2.5 2.5"/></svg>
+          </div>
+          <b>Kéo &amp; thả file hoặc thư mục từ máy vào đây</b><br>
+          hoặc bấm nút <b>📁 Chọn thư mục</b> / <b>📄 Chọn file lẻ</b> ở góc trên.
+          <div id="fsHint" class="fs-hint"></div>
+        </div>
+
+        <div class="src-opts" id="srcOpts">
+          <label class="src-pill" id="srcFilesL"><input type="checkbox" id="srcFiles" checked> Gồm file</label>
+          <label class="src-pill" id="srcDirsL"><input type="checkbox" id="srcDirs"> Gồm thư mục</label>
+          <label class="src-pill" id="srcRecL"><input type="checkbox" id="srcRec"> Gồm thư mục con</label>
+          <label class="src-pill" id="srcHidL"><input type="checkbox" id="srcHid" checked> Bỏ qua file ẩn/hệ thống</label>
+          <label class="extf" title="Chỉ xử lý các đuôi này, cách nhau bởi dấu phẩy. Để trống = tất cả">Chỉ đuôi: <input id="srcExt" placeholder="jpg, png, mp4" spellcheck="false"></label>
+        </div>
+
+        <div id="listArea" hidden>
+          <div class="file-toolbar">
+            <label><input type="checkbox" id="selectAll"> Chọn tất cả</label>
+            <label><input type="checkbox" id="onlyChanged" checked> Chỉ mục sẽ đổi</label>
+            <input id="listFilter" class="listfilter" type="search" placeholder="Lọc theo tên…" autocomplete="off">
+            <select id="sortMode" class="select" title="Thứ tự danh sách — ảnh hưởng trực tiếp tới công thức đánh số">
+              <option value="name-asc">Tên A→Z (tự nhiên)</option>
+              <option value="name-desc">Tên Z→A</option>
+              <option value="mtime-asc">Ngày sửa: cũ → mới</option>
+              <option value="mtime-desc">Ngày sửa: mới → cũ</option>
+              <option value="size-asc">Dung lượng: nhỏ → lớn</option>
+              <option value="size-desc">Dung lượng: lớn → nhỏ</option>
+              <option value="type">Loại (thư mục, đuôi)</option>
+            </select>
+            <span id="fileStats" class="file-stats"></span>
+          </div>
+
+          <div id="fileList" class="file-list"></div>
+          <div id="progress" class="progress" hidden><i></i></div>
+
+          <div class="file-actions">
+            <button id="applyRename" class="primary-btn" disabled>Áp dụng đổi tên</button>
+            <button id="undoLast" class="secondary-btn" hidden>↶ Hoàn tác</button>
+            <button id="recalc" class="mini-btn" hidden>↻ Tính lại</button>
+            <span class="spacer"></span>
+            <span id="applyHint" class="fs-hint" style="margin:0"></span>
+          </div>
+
+          <div class="export-row">
+            <span class="lbl">XUẤT FILE</span>
+            <button class="exp-btn" id="expPs1" title="Tập lệnh Windows PowerShell — đổi tên tức thì, giữ nguyên ngày tạo/sửa, có chế độ -Undo (hoàn tác)">⚡ PowerShell (.ps1) <small>lệnh Windows · giữ ngày file</small></button>
+            <button class="exp-btn" id="expSh" title="Tập lệnh Bash cho macOS / Linux, hỗ trợ tham số undo (hoàn tác)">🐧 Bash (.sh) <small>lệnh macOS / Linux</small></button>
+            <button class="exp-btn" id="expCsv" title="Bảng tên cũ → tên mới, mở bằng Excel">📊 CSV <small>bảng Excel</small></button>
+            <button class="exp-btn" id="expZip" title="Tải bản sao các file đã đổi tên trong 1 file nén ZIP (không đụng file gốc)">🗜️ ZIP <small>tải bản sao nén</small></button>
+            <button class="mini-btn" id="reroll" title="Tạo lại các chuỗi ngẫu nhiên ${rstring…}/${ruuidv4}" hidden>🎲 Tạo lại ngẫu nhiên</button>
+          </div>
+
+          <div id="renameLog" class="rename-log" hidden></div>
+        </div>
+      </section>
+
+      <!-- ═════════ GIẢI THÍCH & TRA CỨU ═════════ -->
+      <section class="panel explain" id="explainPanel">
+        <div class="step-bar">
+          <div class="step-title">
+            <span class="step-num neutral">Tra cứu</span>
+            <h3 class="step-heading">Giải thích công thức &amp; Hướng dẫn sử dụng</h3>
+          </div>
+        </div>
+        <div id="explainChips" class="chips"></div>
+        <p id="explainText"></p>
+
+        <div class="callout">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <div>
+            <b>Khi dán sang PowerRename (PowerToys):</b> chỉnh các ô tùy chọn khớp với dải chip phía trên —
+            <i>Regex</i> (biểu thức chính quy), <i>Match all</i> (khớp tất cả), <i>Case sensitive</i> (phân biệt HOA/thường),
+            <b>Apply to</b> (áp dụng cho), <i>Text formatting</i> (kiểu chữ), <i>Enumerate</i> (đánh số).
+            Nếu chọn <i>Filename + extension</i> (tên + đuôi), Regex có thể khớp cả phần đuôi (ví dụ <code>.mp4</code>) và làm mất đuôi file.
+            <br><br>
+            <b>Đổi tên thật trên trình duyệt</b> (Chrome/Edge): nếu trình duyệt chưa hỗ trợ lệnh di chuyển trực tiếp, ReNamek sẽ
+            <b>sao chép sang tên mới → kiểm tra đủ dung lượng → xóa bản cũ</b>. Cách này an toàn nhưng chậm với file lớn và
+            ngày sửa đổi sẽ đổi sang hôm nay. Muốn đổi tên tức thì &amp; giữ nguyên <i>metadata</i> (ngày tạo/sửa gốc) → bấm <b>⚡ PowerShell (.ps1)</b>.
+          </div>
+        </div>
+
+        <details>
+          <summary>Cách dán công thức vào PowerToys PowerRename trên Windows</summary>
+          <p style="margin-top:4px">Chọn các file cần đổi → chuột phải → <b>Rename with PowerRename</b> <i>(Đổi tên bằng PowerRename)</i> → dán vào ô <b>Search for</b> <i>(Ô tìm kiếm)</i> và <b>Replace with</b> <i>(Ô thay thế)</i> → chỉnh các tùy chọn → kiểm tra khung <b>Preview</b> <i>(Xem trước)</i> → bấm <b>Apply</b> <i>(Áp dụng)</i>.</p>
+        </details>
+
+        <details>
+          <summary>Bảng biến dùng trong ô Replace with (Ô thay thế)</summary>
+          <div class="tok">
+            <code>${}</code><span>Bộ đếm tự động, bắt đầu từ 0 (cần bật <i>Enumerate items</i> — tự đánh số trong PowerRename)</span>
+            <code>${padding=3;start=1;increment=1}</code><span>Bộ đếm tùy chỉnh: số chữ số (<i>padding</i>) · số đầu (<i>start</i>) · bước nhảy (<i>increment</i>)</span>
+            <code>${rstringalnum=8}</code><span>Chuỗi ngẫu nhiên chữ + số (<code>alpha</code> = chỉ chữ, <code>digit</code> = chỉ số)</span>
+            <code>${ruuidv4}</code><span>Mã UUID ngẫu nhiên (mã định danh duy nhất chuẩn quốc tế)</span>
+            <code>$YYYY $YY $Y</code><span>Năm (4 / 2 / 1 chữ số)</span>
+            <code>$MMMM $MMM $MM $M</code><span>Tên tháng đầy đủ · tên tắt · tháng 2 số · tháng</span>
+            <code>$DDDD $DDD $DD $D</code><span>Thứ đầy đủ · thứ tắt · ngày 2 số · ngày</span>
+            <code>$hh $h $mm $m $ss $s $fff</code><span>Giờ · phút · giây · mili-giây</span>
+            <code>$1 $2 …</code><span>Gọi lại nội dung nhóm <code>( )</code> bắt được trong Regex</span>
+          </div>
+          <p>ReNamek lấy ngày theo <b>ngày sửa đổi</b> của file (trình duyệt không đọc được ngày tạo); PowerRename dùng <b>ngày tạo</b>.</p>
+        </details>
+
+        <details>
+          <summary>ReNamek tự động kiểm tra những lỗi gì trước khi đổi tên?</summary>
+          <p>Tên rỗng · chỉ còn đuôi file · ký tự cấm của Windows <code>\ / : * ? " &lt; &gt; |</code> · kết thúc bằng dấu chấm/dấu cách ·
+          tên dành riêng của hệ thống (CON, PRN, AUX, NUL, COM1…, LPT1…) · dài quá 255 ký tự · trùng tên đích giữa các file ·
+          trùng với file có sẵn (không phân biệt HOA/thường như Windows) · Regex sai cú pháp. Đổi dây chuyền (A→B, B→C), hoán đổi (A↔B)
+          và đổi chỉ hoa/thường (a.JPG → a.jpg) được xử lý an toàn qua tên tạm.</p>
+        </details>
+
+        <p style="margin-top:11px"><a href="https://learn.microsoft.com/en-us/windows/powertoys/powerrename" target="_blank" rel="noopener">Tài liệu PowerRename chính thức của Microsoft ↗</a></p>
+      </section>
+
+    </main>
+  </div>
+
+  <div class="footer">ReNamek v2.1 · Chạy 100% cục bộ trên trình duyệt (Offline) · Không tải dữ liệu lên mạng · Không đổi tên gì nếu bạn chưa bấm "Áp dụng"</div>
+</div>
+
+<input type="file" id="inFolder" webkitdirectory multiple hidden>
+<input type="file" id="inFiles" multiple hidden>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     CORE — logic thuần (không đụng DOM) · có thể kiểm thử độc lập
+     ══════════════════════════════════════════════════════════════ -->
+<script id="core">
+'use strict';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+const pad2 = n => String(n).padStart(2, '0');
+const clampInt = (v, def, min, max) => {
+  const n = parseInt(v, 10);
+  if(!Number.isFinite(n)) return def;
+  return Math.min(Math.max(n, min), max);
+};
+const escapeRegex = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Escape cho bên trong [...]: \ ] [ ^ - đều phải escape để không thành khoảng/phủ định. */
+const escapeCC = s => String(s).replace(/[\\\]\[^-]/g, '\\$&');
+/** Escape chuỗi để dùng nguyên văn trong ô Replace của regex ($ → $$). */
+const escapeRep = s => String(s).replace(/\$/g, '$$$$');
+/** Khóa so sánh tên: Windows/macOS không phân biệt hoa thường, chuẩn hóa Unicode NFC. */
+const nameKey = s => String(s).normalize('NFC').toLowerCase();
+const natCollator = new Intl.Collator('vi', { numeric:true, sensitivity:'base' });
+
+function splitExt(name, isDir){
+  if(isDir) return [name, ''];
+  const i = name.lastIndexOf('.');
+  return (i > 0 && i < name.length - 1) ? [name.slice(0, i), name.slice(i)] : [name, ''];
+}
+
+const stripVN = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/đ/g, 'd').replace(/Đ/g, 'D').normalize('NFC');
+const slugify = s => stripVN(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+function applyFormat(s, preset){
+  if(preset === 'aa') return s.toLowerCase();
+  if(preset === 'AA') return s.toUpperCase();
+  if(preset === 'Aa a'){
+    const l = s.toLowerCase();
+    const i = l.search(/\p{L}/u);
+    return i < 0 ? l : l.slice(0, i) + l[i].toUpperCase() + l.slice(i + 1);
+  }
+  if(preset === 'Aa Aa')
+    return s.toLowerCase().replace(/(^|[\s_\-.(\[{])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+  return s;
+}
+
+/* ── Ngẫu nhiên có seed: preview ổn định, không nhảy mỗi lần gõ phím ── */
+function hashStr(s){
+  let h = 2166136261 >>> 0;
+  for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function makeRng(seed){
+  let a = hashStr(String(seed));
+  return () => {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const ALNUM = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+function randStr(rng, chars, n){ let o = ''; for(let i = 0; i < n; i++) o += chars[Math.floor(rng() * chars.length)]; return o; }
+function uuid4(rng){
+  const h = Array.from({length:32}, () => Math.floor(rng() * 16).toString(16));
+  h[12] = '4'; h[16] = (8 + Math.floor(rng() * 4)).toString(16);
+  const s = h.join('');
+  return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20)}`;
+}
+
+/* ── Biến ngày giờ (giống PowerRename) ── */
+const DATE_RE = /\$(YYYY|YY|Y|MMMM|MMM|MM|M|DDDD|DDD|DD|D|hh|h|mm|m|ss|s|fff|ff|f)/g;
+const fmtCache = {};
+function fmtPart(d, o){
+  const k = JSON.stringify(o);
+  if(!fmtCache[k]) fmtCache[k] = new Intl.DateTimeFormat(undefined, o);
+  return fmtCache[k].format(d);
+}
+function fillDate(str, d){
+  return String(str).replace(DATE_RE, (m, t) => {
+    const ms = String(d.getMilliseconds()).padStart(3, '0');
+    switch(t){
+      case 'YYYY': return String(d.getFullYear());
+      case 'YY':   return pad2(d.getFullYear() % 100);
+      case 'Y':    return String(d.getFullYear() % 10);
+      case 'MMMM': return fmtPart(d, {month:'long'});
+      case 'MMM':  return fmtPart(d, {month:'short'});
+      case 'MM':   return pad2(d.getMonth() + 1);
+      case 'M':    return String(d.getMonth() + 1);
+      case 'DDDD': return fmtPart(d, {weekday:'long'});
+      case 'DDD':  return fmtPart(d, {weekday:'short'});
+      case 'DD':   return pad2(d.getDate());
+      case 'D':    return String(d.getDate());
+      case 'hh':   return pad2(d.getHours());
+      case 'h':    return String(d.getHours());
+      case 'mm':   return pad2(d.getMinutes());
+      case 'm':    return String(d.getMinutes());
+      case 'ss':   return pad2(d.getSeconds());
+      case 's':    return String(d.getSeconds());
+      case 'fff':  return ms;
+      case 'ff':   return ms.slice(0, 2);
+      case 'f':    return ms.slice(0, 1);
+    }
+    return m;
+  });
+}
+
+/** Thay các biến ${…} (đếm/ngẫu nhiên) và $YYYY… (ngày) trong chuỗi Replace. */
+function fillTokens(str, ctx){
+  const rng = ctx.rng || Math.random;
+  const out = String(str).replace(/\$\{([^}]*)\}/g, (m, inner) => {
+    const s = inner.trim();
+    let mm;
+    if((mm = /^rstring(alnum|alpha|digit)\s*=\s*(\d+)$/i.exec(s))){
+      const n = clampInt(mm[2], 8, 1, 200);
+      const kind = mm[1].toLowerCase();
+      const set = kind === 'alnum' ? ALNUM : kind === 'alpha' ? ALNUM.slice(0, 52) : '0123456789';
+      return randStr(rng, set, n);
+    }
+    if(/^ruuidv4$/i.test(s)) return uuid4(rng);
+    const p = {};
+    s.split(';').forEach(part => {
+      const eq = part.indexOf('=');
+      if(eq === -1) return;
+      p[part.slice(0, eq).trim().toLowerCase()] = part.slice(eq + 1).trim();
+    });
+    const padding = clampInt(p.padding, 0, 0, 20);
+    const start   = clampInt(p.start, 0, -1e9, 1e9);       // PowerRename: ${} bắt đầu từ 0
+    const inc     = clampInt(p.increment, 1, -1e9, 1e9);
+    const v = start + (ctx.index || 0) * inc;
+    return (v < 0 ? '-' : '') + String(Math.abs(v)).padStart(padding, '0');
+  });
+  return fillDate(out, ctx.date || new Date());
+}
+const hasCounter = s => /\$\{(?!\s*(rstring|ruuid))[^}]*\}/i.test(s);
+const hasRandom  = s => /\$\{\s*(rstring(alnum|alpha|digit)\s*=\s*\d+|ruuidv4)\s*\}/i.test(s);
+const hasDate    = s => /\$(YYYY|YY|Y|MMMM|MMM|MM|M|DDDD|DDD|DD|D|hh|h|mm|m|ss|s|fff|ff|f)/.test(s.replace(/\$\{[^}]*\}/g, ''));
+
+function compileMatcher(c){
+  if(!c.search) return { re:null, error:null };
+  const flags = (c.matchAll ? 'g' : '') + (c.caseSensitive ? '' : 'i');
+  const src = c.regex ? c.search : escapeRegex(c.search);
+  try{ return { re:new RegExp(src, flags + 'u'), error:null }; }catch(_){}
+  try{ return { re:new RegExp(src, flags), error:null }; }
+  catch(e){ return { re:null, error:e.message }; }
+}
+
+/**
+ * Áp công thức cho 1 mục. c = {search, replace, regex, matchAll, caseSensitive, scope, format, fn}
+ * Trả về {newName, matched}.
+ */
+function transformName(item, c, m, ctx){
+  const isDir = item.kind === 'dir';
+  const [base, ext] = splitExt(item.name, isDir);
+  let part, rebuild;
+  if(c.scope === 'ext'){
+    if(!ext) return { newName:item.name, matched:false };
+    part = ext.slice(1);
+    rebuild = p => base + (p ? '.' + p : '');
+  } else if(c.scope === 'all'){
+    part = item.name; rebuild = p => p;
+  } else {
+    part = base; rebuild = p => p + ext;
+  }
+  let out = part;
+  if(m.re){
+    if(part.search(m.re) === -1) return { newName:item.name, matched:false };
+    const rep = fillTokens(c.replace, ctx);
+    out = c.regex ? part.replace(m.re, rep) : part.replace(m.re, () => rep);
+  } else if(!c.format && !c.fn){
+    return { newName:item.name, matched:false };
+  }
+  if(c.fn) out = c.fn(out);
+  if(c.format) out = applyFormat(out, c.format);
+  return { newName:rebuild(out), matched:true };
+}
+
+const BAD_CHARS = /[<>:"/\\|?*\u0000-\u001f]/g;
+const RESERVED = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\.|$)/i;
+/** Lỗi chặn (không cho đổi). Trả về chuỗi mô tả hoặc null. */
+function validateName(nn, item){
+  if(!nn || !nn.trim()) return 'Tên mới bị rỗng';
+  const bad = nn.match(BAD_CHARS);
+  if(bad) return 'Chứa ký tự không hợp lệ: ' + [...new Set(bad)].map(ch => ch.charCodeAt(0) < 32 ? '(ký tự điều khiển)' : ch).join(' ');
+  if(/[. ]$/.test(nn)) return 'Không được kết thúc bằng dấu chấm hoặc dấu cách (Windows sẽ tự cắt)';
+  if(RESERVED.test(nn)) return `"${nn.split('.')[0]}" là tên dành riêng của Windows`;
+  if(nn.length > 255) return `Tên quá dài (${nn.length}/255 ký tự)`;
+  if(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(nn)) return 'Có ký tự Unicode bị cắt dở';
+  if(item && item.kind === 'file' && !item.name.startsWith('.') && nn.startsWith('.') && splitExt(item.name)[1])
+    return 'Phần tên bị xóa hết, chỉ còn đuôi file';
+  return null;
+}
+/** Cảnh báo (vẫn cho đổi). */
+function nameWarning(item, nn, c){
+  if(item.kind === 'file' && c.scope !== 'ext'){
+    const oe = splitExt(item.name)[1], ne = splitExt(nn)[1];
+    if(oe.toLowerCase() !== ne.toLowerCase())
+      return ne ? `Đuôi file đổi: ${oe || '(không có)'} → ${ne}` : `Mất đuôi file ${oe} — file có thể không mở được`;
+  }
+  if(item.kind === 'file' && c.scope === 'ext' && !splitExt(nn)[1]) return 'File sẽ không còn đuôi';
+  if(/^\s/.test(nn)) return 'Tên bắt đầu bằng dấu cách';
+  if(nn.length > 200) return 'Tên dài — đường dẫn đầy đủ có thể vượt 260 ký tự';
+  return null;
+}
+
+const dirKeyOf = it => it.root.id + '|' + it.path.join('/');
+
+/**
+ * Tính tên mới cho toàn bộ danh sách (theo đúng thứ tự mảng = thứ tự đánh số).
+ * Bộ đếm chỉ tăng cho mục ĐƯỢC CHỌN và KHỚP mẫu (giống PowerRename).
+ */
+function computeAll(items, c, opts = {}){
+  const m = compileMatcher(c);
+  const now = opts.now || new Date();
+  const seed = opts.seed || '0';
+  let counter = 0;
+  for(const it of items){
+    it.issue = null; it.warn = null; it.matched = false;
+    if(it.excluded || m.error){
+      it.newName = it.name; it.changed = false; it.willRename = false; continue;
+    }
+    const ctx = { index:counter, date: it.mtime ? new Date(it.mtime) : now, rng: makeRng(seed + '|' + it.uid) };
+    let r;
+    try{ r = transformName(it, c, m, ctx); }
+    catch(e){ r = { newName:it.name, matched:false }; it.issue = 'Lỗi xử lý: ' + e.message; }
+    if(r.matched && it.selected) counter++;
+    it.matched = r.matched;
+    it.newName = r.newName;
+    it.changed = r.newName !== it.name;
+    if(it.changed && !it.issue){
+      const err = validateName(r.newName, it);
+      if(err) it.issue = err;
+      else it.warn = nameWarning(it, r.newName, c);
+    }
+    if(it.blocked) it.issue = it.blocked;
+    it.willRename = !!(it.selected && it.changed && !it.issue);
+  }
+  return m;
+}
+
+/**
+ * Phát hiện trùng tên trong từng thư mục (không phân biệt hoa thường).
+ * siblingsFor(dirKey) → Set nameKey của MỌI mục thật trong thư mục (kể cả mục không nằm trong danh sách) hoặc null.
+ * Lặp tới khi ổn định vì bỏ 1 mục có thể gây trùng dây chuyền.
+ */
+function resolveConflicts(items, siblingsFor){
+  const groups = new Map();
+  for(const it of items){
+    if(it.excluded) continue;
+    const k = dirKeyOf(it);
+    if(!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(it);
+  }
+  for(const [k, arr] of groups){
+    const sib = siblingsFor ? siblingsFor(k) : null;
+    const listed = new Set(arr.map(i => nameKey(i.name)));
+    for(let guard = 0, again = true; again && guard < 100; guard++){
+      again = false;
+      const fin = new Map();
+      if(sib) for(const s of sib) if(!listed.has(s)) fin.set(s, [null]);
+      for(const it of arr){
+        const f = nameKey(it.willRename ? it.newName : it.name);
+        if(!fin.has(f)) fin.set(f, []);
+        fin.get(f).push(it);
+      }
+      for(const [, list] of fin){
+        if(list.length < 2) continue;
+        for(const it of list){
+          if(!it || !it.willRename) continue;
+          const other = list.find(o => o !== it);
+          it.issue = !other ? 'Tên đích đã có sẵn trong thư mục'
+                   : other.willRename ? `Trùng tên đích với "${other.name}"`
+                   : `Trùng với "${other.name}" đang có sẵn`;
+          it.willRename = false;
+          again = true;
+        }
+      }
+    }
+  }
+}
+
+/* ── Lập kế hoạch đổi tên an toàn ── */
+function groupOps(ops, order = 'desc'){
+  const m = new Map();
+  for(const o of ops){
+    const k = o.root.id + '|' + o.path.join('/');
+    if(!m.has(k)) m.set(k, { root:o.root, path:o.path, ops:[] });
+    m.get(k).ops.push(o);
+  }
+  // desc: thư mục sâu trước (đổi file con trước khi đổi tên thư mục cha)
+  return [...m.values()].sort((a, b) => order === 'desc' ? b.path.length - a.path.length : a.path.length - b.path.length);
+}
+/** Tách: blocked = đổi hoa/thường hoặc tên đích đang bị 1 mục nguồn khác giữ → phải đi qua tên tạm. */
+function splitPhases(ops){
+  const src = new Set(ops.map(o => nameKey(o.from)));
+  const blocked = [], direct = [];
+  for(const o of ops){
+    const t = nameKey(o.to);
+    if(t === nameKey(o.from) || src.has(t)) blocked.push(o); else direct.push(o);
+  }
+  return { blocked, direct };
+}
+let tmpSeq = 0;
+const tempName = () => `~rnk_${Date.now().toString(36)}${(++tmpSeq).toString(36)}_${Math.random().toString(36).slice(2,6)}.tmp`;
+/** Chuỗi bước đổi tên thô (dùng cho script). Đảo ngược tuần tự = hoàn tác. */
+function planSteps(ops){
+  const steps = [];
+  for(const g of groupOps(ops, 'desc')){
+    const { blocked, direct } = splitPhases(g.ops);
+    const tmps = blocked.map(o => ({ o, tmp:tempName() }));
+    for(const { o, tmp } of tmps) steps.push({ root:g.root, path:g.path, from:o.from, to:tmp });
+    for(const o of direct)        steps.push({ root:g.root, path:g.path, from:o.from, to:o.to });
+    for(const { o, tmp } of tmps) steps.push({ root:g.root, path:g.path, from:tmp, to:o.to });
+  }
+  return steps;
+}
+
+/* ── Xuất script ── */
+const psq = s => "'" + String(s).replace(/['\u2018\u2019\u201A\u201B]/g, m => m + m) + "'";
+const shq = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
+function buildPS1(steps, label, stamp, fname = 'renamek.ps1'){
+  const rel = (path, n) => [...path, n].join('\\');
+  const fwd  = steps.map(st => `  ,@(${psq(rel(st.path, st.from))}, ${psq(st.to)})`);
+  const back = steps.slice().reverse().map(st => `  ,@(${psq(rel(st.path, st.to))}, ${psq(st.from)})`);
+  return '\uFEFF' + [
+    `# ReNamek — script đổi tên hàng loạt (tạo lúc ${stamp})`,
+    `# Thư mục gốc: ${label}   ·   Số bước: ${steps.length}`,
+    `#`,
+    `# CÁCH DÙNG: chép file này vào thư mục "${label}" → chuột phải → "Run with PowerShell".`,
+    `#   Hoặc mở PowerShell tại thư mục đó:  powershell -ExecutionPolicy Bypass -File ".\\${fname}"`,
+    `# HOÀN TÁC:  powershell -ExecutionPolicy Bypass -File ".\\${fname}" -Undo`,
+    `#`,
+    `# Script dùng Rename-Item nên đổi tên tức thì và giữ nguyên ngày tạo / ngày sửa của file.`,
+    `param([switch]$Undo)`,
+    `$ErrorActionPreference = 'Stop'`,
+    `Set-Location -LiteralPath $PSScriptRoot`,
+    `$steps = @(`, ...fwd, `)`,
+    `$undoSteps = @(`, ...back, `)`,
+    `$list = $steps`,
+    `if ($Undo) { $list = $undoSteps }`,
+    `$ok = 0; $fail = 0`,
+    `foreach ($s in $list) {`,
+    `  try {`,
+    `    if (-not (Test-Path -LiteralPath $s[0])) { throw "Khong tim thay: $($s[0])" }`,
+    `    Rename-Item -LiteralPath $s[0] -NewName $s[1] -ErrorAction Stop`,
+    `    $ok++; Write-Host ("OK   " + $s[0] + "  ->  " + $s[1]) -ForegroundColor Green`,
+    `  } catch {`,
+    `    $fail++; Write-Host ("LOI  " + $s[0] + " : " + $_.Exception.Message) -ForegroundColor Red`,
+    `  }`,
+    `}`,
+    `Write-Host ""`,
+    `Write-Host ("Xong: " + $ok + " thanh cong, " + $fail + " loi") -ForegroundColor Cyan`,
+    `if ($Host.Name -eq 'ConsoleHost') { Read-Host 'Nhan Enter de dong' | Out-Null }`,
+    ``
+  ].join('\r\n');
+}
+function buildSH(steps, label, stamp){
+  const rel = (path, n) => [...path, n].join('/');
+  const fwd  = steps.map(st => `  r ${shq(rel(st.path, st.from))} ${shq(rel(st.path, st.to))}`);
+  const back = steps.slice().reverse().map(st => `  r ${shq(rel(st.path, st.to))} ${shq(rel(st.path, st.from))}`);
+  return [
+    '#!/usr/bin/env bash',
+    `# ReNamek — script đổi tên hàng loạt (tạo lúc ${stamp})`,
+    `# Thư mục gốc: ${label}   ·   Số bước: ${steps.length}`,
+    `# CÁCH DÙNG: chép vào thư mục "${label}" rồi chạy:  bash renamek.sh`,
+    `# HOÀN TÁC:  bash renamek.sh undo`,
+    'cd "$(dirname "$0")" || exit 1',
+    'ok=0; fail=0',
+    'r(){',
+    '  if [ ! -e "$1" ]; then echo "LOI  khong tim thay: $1"; fail=$((fail+1)); return; fi',
+    '  if [ -e "$2" ]; then echo "LOI  da ton tai: $2"; fail=$((fail+1)); return; fi',
+    '  if mv -- "$1" "$2"; then echo "OK   $1 -> $2"; ok=$((ok+1)); else fail=$((fail+1)); fi',
+    '}',
+    'if [ "${1:-}" = "undo" ]; then',
+    ...back,
+    '  :',
+    'else',
+    ...fwd,
+    '  :',
+    'fi',
+    'echo',
+    'echo "Xong: $ok thanh cong, $fail loi"',
+    ''
+  ].join('\n');
+}
+const csvq = v => { const s = String(v ?? ''); return /[",\r\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+const buildCSV = rows => '\uFEFF' + rows.map(r => r.map(csvq).join(',')).join('\r\n') + '\r\n';
+
+/* ── ZIP (store, UTF-8, không nén — nhanh & không tốn RAM) ── */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; }
+  return t;
+})();
+function crc32Update(crc, bytes){
+  for(let i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+  return crc;
+}
+async function crc32Blob(blob){
+  let crc = 0xFFFFFFFF;
+  if(blob.stream){
+    const reader = blob.stream().getReader();
+    for(;;){ const { done, value } = await reader.read(); if(done) break; crc = crc32Update(crc, value); }
+  } else {
+    crc = crc32Update(crc, new Uint8Array(await blob.arrayBuffer()));
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function dosDateTime(d){
+  const y = Math.max(1980, d.getFullYear());
+  return {
+    time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
+    date: ((y - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()
+  };
+}
+async function buildZip(entries, onProgress){
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0, i = 0;
+  if(entries.length > 65535) throw new Error('ZIP tối đa 65.535 file');
+  for(const e of entries){
+    const name = enc.encode(e.path);
+    const size = e.blob.size;
+    if(size > 0xFFFFFFFE || offset + size > 0xFFFFFFFE) throw new Error('Tổng dung lượng vượt 4 GB (giới hạn ZIP thường)');
+    const crc = await crc32Blob(e.blob);
+    const { time, date } = dosDateTime(e.date || new Date());
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true); lh.setUint16(10, time, true); lh.setUint16(12, date, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true);
+    lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(lh.buffer, name, e.blob);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+    ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, time, true);
+    ch.setUint16(14, date, true); ch.setUint32(16, crc, true); ch.setUint32(20, size, true);
+    ch.setUint32(24, size, true); ch.setUint16(28, name.length, true);
+    ch.setUint32(42, offset, true);
+    central.push(ch.buffer, name);
+    offset += 30 + name.length + size;
+    if(onProgress) onProgress(++i, entries.length);
+  }
+  const cdSize = central.reduce((s, p) => s + (p.byteLength ?? p.length), 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end.buffer], { type:'application/zip' });
+}
+
+function diffHTML(a, b){
+  const aLen = a.length, bLen = b.length;
+  let p = 0;
+  while(p < aLen && p < bLen && a[p] === b[p]) p++;
+  let s = 0;
+  while(s < aLen - p && s < bLen - p && a[aLen - 1 - s] === b[bLen - 1 - s]) s++;
+  const mid = b.slice(p, bLen - s);
+  return esc(b.slice(0, p)) + (mid ? `<mark>${esc(mid)}</mark>` : '') + esc(b.slice(bLen - s));
+}
+const fmtSize = n => n == null ? '' : n < 1024 ? n + ' B' : n < 1048576 ? (n/1024).toFixed(1) + ' KB' : n < 1073741824 ? (n/1048576).toFixed(1) + ' MB' : (n/1073741824).toFixed(2) + ' GB';
+</script>
+
+<!-- ══════════════════════════════════════════════════════════════
+     DATA — công thức
+     ══════════════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+const DATA = [
+{key:'custom', name:'Tùy chỉnh tự do', cat:'Tùy chỉnh', custom:true,
+ desc:'Tự nhập Search for (tìm) / Replace with (thay thế) như PowerRename — hỗ trợ Regex (biểu thức chính quy), đánh số, ngày giờ, chuỗi ngẫu nhiên.',
+ params:[
+   {key:'search',  label:'Search for (Ô tìm kiếm)', default:'IMG_', type:'text', wide:true, placeholder:'Văn bản thường hoặc biểu thức chính quy (Regex)'},
+   {key:'replace', label:'Replace with (Ô thay thế)', default:'Anh_${padding=3;start=1}_', type:'text', wide:true, placeholder:'Để trống nếu muốn xóa phần tìm thấy'}
+ ],
+ build: p => ({search:p.search ?? '', replace:p.replace ?? '',
+   tip:'Bật "Use regular expressions" (biểu thức chính quy) để dùng ^ $ . * ( ) và $1, $2… Biến ${padding=3;start=1} để đánh số, $YYYY-$MM-$DD chèn ngày, ${rstringalnum=6} tạo chuỗi ngẫu nhiên.'}),
+ sample:'IMG_2041.JPG\nIMG_2042.JPG\nIMG_2050 (1).JPG', regex:false, matchAll:0},
+
+/* ── Cơ bản ── */
+{key:'prefix', name:'Thêm tiền tố', cat:'Cơ bản',
+ desc:'Thêm chữ vào đầu tên file.',
+ params:[{key:'prefix', label:'Tiền tố', default:'NAMEK_', type:'text', placeholder:'Ví dụ: NAMEK_ hoặc $YYYY_'}],
+ build: p => ({search:'^', replace:p.prefix ?? '', tip:'^ khớp vị trí đầu tên. Tiền tố có thể chứa biến ngày như $YYYY-$MM-$DD_.'}),
+ sample:'Video.mp4'},
+
+{key:'suffix', name:'Thêm hậu tố', cat:'Cơ bản',
+ desc:'Thêm chữ vào cuối tên file (trước phần đuôi).',
+ params:[{key:'suffix', label:'Hậu tố', default:'_FINAL', type:'text', placeholder:'Ví dụ: _FINAL'}],
+ build: p => ({search:'$', replace:p.suffix ?? '', tip:'$ khớp vị trí cuối phần tên, ngay trước đuôi (khi Apply to = Filename only — chỉ phần tên).'}),
+ sample:'Video.mp4'},
+
+{key:'replace-word', name:'Thay một từ', cat:'Cơ bản',
+ desc:'Thay một từ/cụm từ bằng từ/cụm từ khác (văn bản thường, không dùng Regex).',
+ params:[
+   {key:'from', label:'Từ cần thay', default:'TikTok', type:'text', placeholder:'Ví dụ: TikTok'},
+   {key:'to',   label:'Thay bằng',   default:'Facebook', type:'text', placeholder:'Ví dụ: Facebook'}
+ ],
+ build: p => {
+   const from = p.from ?? '';
+   if(!from) return {search:'', replace:'', tip:'Nhập từ cần thay.'};
+   return {search:from, replace:p.to ?? '', tip:'Tắt Regex (biểu thức chính quy) vì chỉ tìm văn bản thường. Bật Match all (khớp tất cả) để thay mọi lần xuất hiện.'};
+ },
+ sample:'TikTok_review.mp4\ntiktok - TikTok live.mp4', regex:false, matchAll:1},
+
+{key:'remove-word', name:'Xóa cụm từ', cat:'Cơ bản',
+ desc:'Xóa một từ/cụm từ khỏi tên file.',
+ params:[{key:'word', label:'Cụm từ cần xóa', default:' - Copy', type:'text', placeholder:'Ví dụ:  - Copy'}],
+ build: p => {
+   const w = p.word ?? '';
+   if(!w) return {search:'', replace:'', tip:'Nhập cụm từ cần xóa.'};
+   return {search:w, replace:'', tip:'Để trống ô Replace with (thay thế) để xóa phần tìm thấy.'};
+ },
+ sample:'Video - Copy.mp4\nAnh - Copy - Copy.jpg', regex:false, matchAll:1},
+
+{key:'space-to', name:'Đổi dấu cách thành _', cat:'Cơ bản',
+ desc:'Thay khoảng trắng (1 hoặc nhiều) bằng ký tự khác.',
+ params:[{key:'to', label:'Thay bằng', default:'_', type:'text', placeholder:'Ví dụ: _'}],
+ build: p => ({search:'\\s+', replace:escapeRep(p.to ?? ''), tip:'Bật Match all (khớp tất cả) để thay mọi cụm khoảng trắng.'}),
+ sample:'Video review   NAMEK.mp4', matchAll:1},
+
+{key:'del-chars', name:'Xóa ký tự đặc biệt', cat:'Cơ bản',
+ desc:'Xóa các ký tự được liệt kê.',
+ params:[{key:'chars', label:'Ký tự cần xóa', default:'!@#$%&^~', type:'text', placeholder:'Ví dụ: !@#$%&'}],
+ build: p => {
+   const chars = (p.chars ?? '').replace(/\s/g, '');
+   if(!chars) return {search:'', replace:'', tip:'Nhập các ký tự cần xóa.'};
+   return {search:'[' + escapeCC(chars) + ']+', replace:'', tip:'Chỉ xóa đúng những ký tự đã liệt kê (kể cả ^ - ] đều được tự động xử lý an toàn).'};
+ },
+ sample:'Video!!! #NAMEK@2026^.mp4', matchAll:1},
+
+{key:'del-lead-num', name:'Xóa số đầu tên', cat:'Cơ bản',
+ desc:'Xóa dãy số và dấu phân cách ở đầu tên.',
+ params:[],
+ build: () => ({search:'^\\d+[\\s._-]*', replace:'', tip:'Hữu ích khi tên có số thứ tự đầu dòng. Tên chỉ toàn số sẽ bị chặn vì thành tên rỗng.'}),
+ sample:'001_Video_NAMEK.mp4\n02 - Intro.mp4\n2026.mp4'},
+
+{key:'del-trail-num', name:'Xóa số cuối tên', cat:'Cơ bản',
+ desc:'Xóa dấu phân cách và dãy số ở cuối tên.',
+ params:[],
+ build: () => ({search:'[\\s._-]*\\(?\\d+\\)?$', replace:'', tip:'Xóa cả kiểu "Video_001" lẫn "Video (2)". Chỉ tác động phần tên, không gồm đuôi.'}),
+ sample:'Video_001.mp4\nVideo (2).mp4'},
+
+{key:'insert-at', name:'Chèn chữ tại vị trí N', cat:'Cơ bản',
+ desc:'Chèn một đoạn chữ sau N ký tự đầu tiên.',
+ params:[
+   {key:'n', label:'Sau ký tự thứ', default:4, type:'number', min:0, max:200},
+   {key:'text', label:'Chữ chèn vào', default:'-', type:'text'}
+ ],
+ build: p => {
+   const n = clampInt(p.n, 4, 0, 200);
+   const t = p.text ?? '';
+   return {search:`^(.{${n}})`, replace:'$1' + escapeRep(t),
+     tip: /^\d/.test(t) ? '⚠ Chữ chèn bắt đầu bằng số: trong PowerRename "$1' + t + '" có thể bị hiểu là nhóm $1' + t[0] + '… — nên thêm ký tự khác ở đầu.' : `Nhóm (.{${n}}) giữ ${n} ký tự đầu, sau đó chèn chữ mới.`};
+ },
+ sample:'20261225_video.mp4'},
+
+/* ── Cắt & giữ ── */
+{key:'keep-first', name:'Giữ N ký tự đầu', cat:'Cắt & giữ',
+ desc:'Chỉ giữ tối đa N ký tự đầu tiên (mặc định 5 ký tự).',
+ params:[{key:'n', label:'Số ký tự muốn giữ', default:5, type:'number', min:1, max:200}],
+ build: p => { const n = clampInt(p.n, 5, 1, 200);
+   return {search:`^(.{0,${n}}).*$`, replace:'$1', tip:`Nhóm (.{0,${n}}) giữ tối đa ${n} ký tự đầu; $1 đưa phần đó vào tên mới.`}; },
+ sample:'NAMEK_100K_views_Video_xu_huong.mp4'},
+
+{key:'keep-last', name:'Giữ N ký tự cuối', cat:'Cắt & giữ',
+ desc:'Chỉ giữ tối đa N ký tự cuối phần tên (mặc định 5 ký tự).',
+ params:[{key:'n', label:'Số ký tự muốn giữ', default:5, type:'number', min:1, max:200}],
+ build: p => { const n = clampInt(p.n, 5, 1, 200);
+   return {search:`^.*?(.{0,${n}})$`, replace:'$1', tip:`.*? (khớp ngắn nhất) nhường tối đa ${n} ký tự cuối cho nhóm $1. Tên ngắn hơn hoặc bằng ${n} ký tự được giữ nguyên.`}; },
+ sample:'Video_NAMEK_2026_FINAL.mp4\nShort.mp4'},
+
+{key:'cut-first', name:'Xóa N ký tự đầu', cat:'Cắt & giữ',
+ desc:'Xóa N ký tự đầu tiên của tên file (mặc định 5 ký tự).',
+ params:[{key:'n', label:'Số ký tự muốn xóa', default:5, type:'number', min:1, max:200}],
+ build: p => { const n = clampInt(p.n, 5, 1, 200);
+   return {search:`^.{${n}}`, replace:'', tip:`Xóa ${n} ký tự đầu. Tên ngắn hơn ${n} ký tự sẽ không đổi; tên đúng ${n} ký tự bị chặn vì thành rỗng.`}; },
+ sample:'0001_Video_NAMEK.mp4'},
+
+{key:'cut-last', name:'Xóa N ký tự cuối', cat:'Cắt & giữ',
+ desc:'Xóa N ký tự cuối phần tên (mặc định 5 ký tự).',
+ params:[{key:'n', label:'Số ký tự muốn xóa', default:5, type:'number', min:1, max:200}],
+ build: p => { const n = clampInt(p.n, 5, 1, 200);
+   return {search:`.{${n}}$`, replace:'', tip:`Xóa ${n} ký tự cuối phần tên (đuôi file được giữ nguyên).`}; },
+ sample:'Video_NAMEK_2026.mp4'},
+
+/* ── Lọc dữ liệu ── */
+{key:'id-last', name:'Chỉ giữ ID cuối', cat:'Lọc dữ liệu',
+ desc:'Lấy dãy số (mã định danh) sau dấu gạch ngang cuối cùng.',
+ params:[],
+ build: () => ({search:'^.*-\\s*(\\d+)$', replace:'$1', tip:'Lấy mã ID (dãy số) ở cuối tên; cần có dấu gạch ngang trước dãy số.'}),
+ sample:'Facebook - Mark Zuck-0747354293858229.mp4'},
+
+{key:'digits-only', name:'Chỉ giữ chữ số', cat:'Lọc dữ liệu',
+ desc:'Xóa tất cả ký tự không phải chữ số.',
+ params:[],
+ build: () => ({search:'\\D', replace:'', tip:'Bật Match all (khớp tất cả) để xóa mọi ký tự không phải số. Tên không có số sẽ bị chặn vì thành rỗng.'}),
+ sample:'Video_2026_NAMEK_123.mp4', matchAll:1},
+
+{key:'before-dash', name:'Giữ phần trước " - " đầu tiên', cat:'Lọc dữ liệu',
+ desc:'Xóa cụm " - " đầu tiên và mọi thứ phía sau.',
+ params:[],
+ build: () => ({search:' - .*$', replace:'', tip:"Giữ phần đứng trước cụm ' - ' đầu tiên."}),
+ sample:'NAMEK - Video review - Ngày 25.mp4'},
+
+{key:'after-dash', name:'Giữ phần sau dấu - cuối', cat:'Lọc dữ liệu',
+ desc:'Xóa nội dung trước dấu gạch ngang cuối cùng.',
+ params:[],
+ build: () => ({search:'^.*-\\s*', replace:'', tip:'.* khớp dài nhất nên chạm tới dấu gạch ngang CUỐI; \\s* bỏ luôn khoảng trắng thừa.'}),
+ sample:'Video - Review - Viral video.mp4'},
+
+{key:'del-square', name:'Xóa nội dung trong [ ]', cat:'Lọc dữ liệu',
+ desc:'Xóa phần nằm trong ngoặc vuông (kể cả ngoặc).',
+ params:[],
+ build: () => ({search:'\\s*\\[[^\\]]*\\]', replace:'', tip:'Bật Match all (khớp tất cả) nếu có nhiều cặp ngoặc vuông.'}),
+ sample:'Video [1080p] NAMEK [HDR].mp4', matchAll:1},
+
+{key:'del-paren', name:'Xóa nội dung trong ( )', cat:'Lọc dữ liệu',
+ desc:'Xóa phần nằm trong ngoặc tròn, ví dụ "(1)", "(copy)".',
+ params:[],
+ build: () => ({search:'\\s*\\([^)]*\\)', replace:'', tip:'Bật Match all (khớp tất cả) nếu có nhiều cặp ngoặc. Chú ý: có thể gây trùng tên (Anh (1), Anh (2) → Anh).'}),
+ sample:'Anh (1).jpg\nAnh (2).jpg\nVideo (bản đẹp).mp4', matchAll:1},
+
+/* ── Chuẩn hóa ── */
+{key:'dash-swap', name:'Đổi ký tự phân cách', cat:'Chuẩn hóa',
+ desc:'Thay một ký tự/chuỗi (mặc định "-") bằng ký tự khác.',
+ params:[
+   {key:'from', label:'Từ', default:'-', type:'text'},
+   {key:'to',   label:'Thành', default:'_', type:'text'}
+ ],
+ build: p => {
+   const from = p.from ?? '';
+   if(!from) return {search:'', replace:'', tip:'Nhập ký tự cần thay.'};
+   return {search:from, replace:p.to ?? '', tip:'Chế độ văn bản thường (tắt Regex) nên nhập "." hay "+" cũng an toàn. Bật Match all (khớp tất cả).'};
+ },
+ sample:'NAMEK-Video-Review.mp4', regex:false, matchAll:1},
+
+{key:'del-bracket-chars', name:'Xóa dấu ngoặc', cat:'Chuẩn hóa',
+ desc:'Xóa dấu ngoặc đơn, ngoặc vuông và dấu cách.',
+ params:[{key:'chars', label:'Ký tự cần xóa', default:'[]() ', type:'text'}],
+ build: p => {
+   const chars = p.chars ?? '';
+   if(!chars) return {search:'', replace:'', tip:'Nhập ký tự cần xóa.'};
+   return {search:'[' + escapeCC(chars) + ']', replace:'', tip:'Bật Match all (khớp tất cả) để xóa mọi ký tự được liệt kê.'};
+ },
+ sample:'Video (NAMEK) [2026].mp4', matchAll:1},
+
+{key:'collapse-spaces', name:'Gộp nhiều dấu cách', cat:'Chuẩn hóa',
+ desc:'Thay từ hai khoảng trắng liên tiếp bằng một.',
+ params:[],
+ build: () => ({search:'\\s{2,}', replace:' ', tip:'Bật Match all (khớp tất cả) để xử lý mọi cụm khoảng trắng.'}),
+ sample:'Video    review     NAMEK.mp4', matchAll:1},
+
+{key:'trim-spaces', name:'Xóa khoảng trắng đầu/cuối', cat:'Chuẩn hóa',
+ desc:'Bỏ dấu cách thừa ở đầu và cuối phần tên.',
+ params:[],
+ build: () => ({search:'^\\s+|\\s+$', replace:'', tip:'Bật Match all (khớp tất cả) để xử lý cả đầu lẫn cuối. Rất hay gặp với file tải từ mạng.'}),
+ sample:'  Video NAMEK   .mp4', matchAll:1},
+
+{key:'date-swap', name:'Đổi định dạng ngày', cat:'Chuẩn hóa',
+ desc:'Chuyển DD-MM-YYYY (Ngày-Tháng-Năm) thành YYYY-MM-DD (Năm-Tháng-Ngày) để dễ sắp xếp.',
+ params:[],
+ build: () => ({search:'(\\d{2})[-.](\\d{2})[-.](\\d{4})', replace:'$3-$2-$1', tip:'Nhóm 1 là ngày, nhóm 2 là tháng, nhóm 3 là năm. Chấp nhận cả dấu - và dấu chấm.'}),
+ sample:'25-12-2026_NAMEK.mp4\n01.01.2027 Party.jpg'},
+
+{key:'sku-front', name:'Đưa mã SP lên đầu', cat:'Chuẩn hóa',
+ desc:'Đưa mã sản phẩm từ cuối tên lên đầu.',
+ params:[{key:'prefix', label:'Tiền tố mã SP', default:'SP', type:'text', placeholder:'Ví dụ: SP'}],
+ build: p => {
+   const pre = escapeRegex(p.prefix || 'SP');
+   return {search:`^(.*?)\\s*-\\s*(${pre}\\d+)$`, replace:'$2_$1', tip:'Nhóm 1 là phần tên, nhóm 2 là mã sản phẩm.'};
+ },
+ sample:'Ten san pham NAMEK-SP123.mp4'},
+
+{key:'strip-vn', name:'Bỏ dấu tiếng Việt', cat:'Chuẩn hóa', webOnly:true,
+ desc:'"Ảnh Đà Lạt" → "Anh Da Lat". Tránh lỗi font khi gửi file, tải lên web, nén ZIP.',
+ params:[],
+ build: () => ({search:'', replace:'', fn:stripVN, tip:'PowerRename không hỗ trợ bỏ dấu tiếng Việt — hãy đổi tên trực tiếp bằng ReNamek hoặc xuất tập lệnh PowerShell.'}),
+ sample:'Ảnh Đà Lạt tháng 12.jpg\nBáo cáo quý IV – bản cuối.docx'},
+
+{key:'slug', name:'Tên chuẩn đường dẫn web (slug)', cat:'Chuẩn hóa', webOnly:true,
+ desc:'"Ảnh Đà Lạt 2026" → "anh-da-lat-2026": không dấu, chữ thường, nối bằng gạch ngang (slug).',
+ params:[],
+ build: () => ({search:'', replace:'', fn:slugify, tip:'Chuẩn cho đường dẫn web / SEO (tối ưu tìm kiếm). PowerRename không hỗ trợ — dùng đổi tên trực tiếp hoặc xuất script.'}),
+ sample:'Ảnh Đà Lạt 2026 (Bản đẹp).jpg'},
+
+/* ── Đánh số ── */
+{key:'num-001', name:'Đánh số 001 trở đi', cat:'Đánh số',
+ desc:'Đặt lại toàn bộ tên theo thứ tự: Anh_001, Anh_002…',
+ params:[
+   {key:'prefix',  label:'Tiền tố',   default:'Anh_', type:'text'},
+   {key:'padding', label:'Số chữ số (padding)', default:3, type:'number', min:1, max:10},
+   {key:'start',   label:'Bắt đầu từ (start)', default:1, type:'number', min:0, max:999999}
+ ],
+ build: p => {
+   const pad = clampInt(p.padding, 3, 1, 10), st = clampInt(p.start, 1, 0, 999999);
+   return {search:'^.*$', replace:`${p.prefix ?? ''}\${padding=${pad};start=${st}}`,
+     tip:'^.*$ thay toàn bộ tên. Bật Enumerate items (tự đánh số) trong PowerRename. Thứ tự đánh số = thứ tự sắp xếp trong danh sách.'};
+ },
+ sample:'anh.jpg\nanh (1).jpg\nIMG_9999.jpg'},
+
+{key:'num-100', name:'Đánh số từ 100', cat:'Đánh số',
+ desc:'Số thứ tự bắt đầu từ 100.',
+ params:[
+   {key:'prefix',  label:'Tiền tố',   default:'Video_', type:'text'},
+   {key:'padding', label:'Số chữ số (padding)', default:3, type:'number', min:1, max:10},
+   {key:'start',   label:'Bắt đầu từ (start)', default:100, type:'number', min:0, max:999999}
+ ],
+ build: p => {
+   const pad = clampInt(p.padding, 3, 1, 10), st = clampInt(p.start, 100, 0, 999999);
+   return {search:'^.*$', replace:`${p.prefix ?? ''}\${padding=${pad};start=${st}}`,
+     tip:'Bật Enumerate items (tự đánh số). Padding là số chữ số tối thiểu (3 → 100, 101…).'};
+ },
+ sample:'video.mp4\nclip.mp4\nquay.mp4'},
+
+{key:'num-step', name:'Đánh số bước nhảy', cat:'Đánh số',
+ desc:'Tăng số thứ tự mỗi lần theo bước (mặc định 5).',
+ params:[
+   {key:'prefix',    label:'Tiền tố',   default:'File_', type:'text'},
+   {key:'padding',   label:'Số chữ số (padding)', default:3, type:'number', min:1, max:10},
+   {key:'start',     label:'Bắt đầu từ (start)', default:5, type:'number', min:0, max:999999},
+   {key:'increment', label:'Bước nhảy (increment)', default:5, type:'number', min:1, max:9999}
+ ],
+ build: p => {
+   const pad = clampInt(p.padding, 3, 1, 10), st = clampInt(p.start, 5, 0, 999999), inc = clampInt(p.increment, 5, 1, 9999);
+   return {search:'^.*$', replace:`${p.prefix ?? ''}\${padding=${pad};start=${st};increment=${inc}}`,
+     tip:'Bật Enumerate items (tự đánh số). Increment là bước nhảy cộng thêm sau mỗi file.'};
+ },
+ sample:'anh.jpg\nanh2.jpg\nanh3.jpg'},
+
+{key:'num-keep', name:'Đánh số, giữ tên gốc', cat:'Đánh số',
+ desc:'Thêm số thứ tự vào đầu, vẫn giữ tên cũ: 001_Video.mp4',
+ params:[
+   {key:'padding', label:'Số chữ số (padding)', default:3, type:'number', min:1, max:10},
+   {key:'start',   label:'Bắt đầu từ (start)', default:1, type:'number', min:0, max:999999},
+   {key:'sep',     label:'Ngăn cách', default:'_', type:'text'}
+ ],
+ build: p => {
+   const pad = clampInt(p.padding, 3, 1, 10), st = clampInt(p.start, 1, 0, 999999);
+   return {search:'^', replace:`\${padding=${pad};start=${st}}${escapeRep(p.sep ?? '_')}`,
+     tip:'Bật Enumerate items (tự đánh số). Tiện để sắp xếp lại thứ tự file mà không mất tên gốc.'};
+ },
+ sample:'Intro.mp4\nNội dung chính.mp4\nKết.mp4'},
+
+{key:'random', name:'Tên ngẫu nhiên', cat:'Đánh số',
+ desc:'Đặt tên bằng chuỗi chữ-số ngẫu nhiên (ẩn danh hóa tên file).',
+ params:[{key:'len', label:'Độ dài chuỗi', default:10, type:'number', min:4, max:64}],
+ build: p => ({search:'^.*$', replace:`\${rstringalnum=${clampInt(p.len, 10, 4, 64)}}`,
+   tip:'Bấm 🎲 Tạo lại ngẫu nhiên để đổi chuỗi. Dùng ${ruuidv4} nếu muốn mã UUID (định danh duy nhất chuẩn quốc tế).'}),
+ sample:'CMND_mat_truoc.jpg\nCMND_mat_sau.jpg'},
+
+/* ── Ngày & giờ ── */
+{key:'date-prefix', name:'Thêm ngày của file', cat:'Ngày & giờ',
+ desc:'Thêm năm-tháng-ngày của file vào đầu tên.',
+ params:[{key:'format', label:'Định dạng ngày', default:'$YYYY-$MM-$DD_', type:'text', placeholder:'Ví dụ: $YYYY-$MM-$DD_'}],
+ build: p => ({search:'^', replace:p.format ?? '$YYYY-$MM-$DD_',
+   tip:'Biến ngày: $YYYY $YY $MM $M $DD $D $hh $mm $ss $MMM (tên tháng) $DDD (thứ). ReNamek dùng ngày sửa đổi, PowerRename dùng ngày tạo.'}),
+ sample:'Video.mp4\nAnh.jpg'},
+
+{key:'datetime-prefix', name:'Thêm ngày giờ đầy đủ', cat:'Ngày & giờ',
+ desc:'Dạng 20261225_143005_Ten.jpg — sắp xếp chuẩn theo thời gian.',
+ params:[],
+ build: () => ({search:'^', replace:'$YYYY$MM$DD_$hh$mm$ss_', tip:'Rất hợp với ảnh/video điện thoại cần sắp theo thời gian chụp.'}),
+ sample:'IMG_0001.jpg'},
+
+/* ── Định dạng chữ ── */
+{key:'lower', name:'chữ thường', cat:'Định dạng chữ',
+ desc:'Chuyển tên file thành chữ thường.', params:[],
+ build: () => ({search:'', replace:'', tip:'Để trống 2 ô, chọn Text formatting (định dạng kiểu chữ) → aa. Nếu PowerRename không đổi: Search (.*) · Replace $1 · bật Regex.'}),
+ sample:'NAMEK_Rock_Bull.JPG', format:'aa'},
+{key:'upper', name:'CHỮ HOA', cat:'Định dạng chữ',
+ desc:'Chuyển tên file thành chữ hoa.', params:[],
+ build: () => ({search:'', replace:'', tip:'Chọn Text formatting (định dạng kiểu chữ) → AA. Đuôi file vẫn giữ nguyên vì Apply to = Filename only (chỉ phần tên).'}),
+ sample:'namek_rock_bull.jpg', format:'AA'},
+{key:'title-words', name:'Viết Hoa Từng Từ', cat:'Định dạng chữ',
+ desc:'Viết hoa chữ cái đầu mỗi từ.', params:[],
+ build: () => ({search:'', replace:'', tip:'Chọn Text formatting (định dạng kiểu chữ) → Aa Aa (Capitalize every word — Viết Hoa Từng Từ).'}),
+ sample:'namek body lotion.jpg\nđà lạt_mùa-đông.jpg', format:'Aa Aa'},
+{key:'sentence', name:'Viết hoa đầu câu', cat:'Định dạng chữ',
+ desc:'Chỉ viết hoa chữ cái đầu tiên.', params:[],
+ build: () => ({search:'', replace:'', tip:'Chọn Text formatting (định dạng kiểu chữ) → Aa a (Title case — Viết hoa chữ đầu tiên trong PowerRename).'}),
+ sample:'BÁO CÁO DOANH THU.xlsx', format:'Aa a'},
+
+/* ── Đuôi file ── */
+{key:'ext-change', name:'Đổi đuôi file', cat:'Đuôi file',
+ desc:'Đổi phần mở rộng, ví dụ .jpeg → .jpg (không chuyển đổi định dạng nội dung bên trong).',
+ params:[
+   {key:'from', label:'Đuôi cũ (trống = mọi đuôi)', default:'jpeg', type:'text', placeholder:'jpeg'},
+   {key:'to',   label:'Đuôi mới', default:'jpg', type:'text', placeholder:'jpg'}
+ ],
+ build: p => {
+   const from = (p.from ?? '').replace(/^\./, '').trim();
+   const to = (p.to ?? '').replace(/^\./, '').trim();
+   return {search: from ? `^${escapeRegex(from)}$` : '^.*$', replace:escapeRep(to),
+     tip:'Apply to = Extension only (chỉ phần đuôi). Chỉ đổi tên đuôi, KHÔNG chuyển đổi định dạng file (đổi .mp4 → .mp3 không biến video thành nhạc).'};
+ },
+ sample:'photo.jpeg\nphoto2.JPEG\nnote.txt', scope:'ext'},
+{key:'ext-lower', name:'Đuôi file chữ thường', cat:'Đuôi file',
+ desc:'.JPG → .jpg, .MP4 → .mp4', params:[],
+ build: () => ({search:'', replace:'', tip:'Apply to = Extension only (chỉ phần đuôi) + Text formatting = aa (chữ thường). Windows không phân biệt HOA/thường nên ReNamek tự đổi qua tên tạm.'}),
+ sample:'IMG_0001.JPG\nclip.MP4\nok.png', scope:'ext', format:'aa'}
+];
+DATA.forEach((d, i) => { d.id = String(i).padStart(2, '0'); });
+</script>
+
+<!-- ══════════════════════════════════════════════════════════════
+     UI
+     ══════════════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+const $  = (s, r = document) => r.querySelector(s);
+
+/* ── STATE ── */
+const CATS = ['Tất cả', ...new Set(DATA.map(d => d.cat))];
+let currentCat = 'Tất cả';
+let currentIdx = DATA.findIndex(d => d.key === 'keep-first');
+let paramValues = {};
+let opt = { regex:true, matchAll:false, caseSensitive:false, scope:'name', format:'' };
+let computed = {};
+let matcherInfo = { re:null, error:null };
+
+const roots = [];        // {id, kind:'folder'|'loose'|'readonly', handle, label, siblings:Map(pathKey→Set), seed}
+let items = [];          // xem mkItem()
+let uidSeq = 0, rootSeq = 0;
+let srcOpt = { files:true, dirs:false, recursive:false, skipHidden:true, ext:'' };
+let sortMode = 'name-asc';
+let randomSeed = String(Date.now());
+let isBusy = false, appliedView = false;
+let lastBatch = null;    // {ops:[...]} để hoàn tác
+let lastClickIdx = -1, visibleCache = [];
+let moveFileWorks = null, moveDirWorks = null;   // null = chưa biết
+let lastScanToast = 0;
+const SAMPLE_ROOT = { id:'sample', kind:'sample', label:'mẫu' };
+const MAX_ITEMS = 50000, MAX_RENDER = 800;
+
+const canFS        = ('showDirectoryPicker' in window) && window.isSecureContext;
+const canPickFiles = ('showOpenFilePicker' in window) && window.isSecureContext;
+
+/* ── Tiện ích UI ── */
+let toastTimer;
+function toast(msg, kind = ''){
+  const t = $('#toast');
+  t.textContent = msg; t.className = 'toast show ' + kind;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = 'toast ' + kind; }, kind === 'err' ? 5200 : 3000);
+}
+function download(name, data, type = 'text/plain;charset=utf-8'){
+  const blob = data instanceof Blob ? data : new Blob([data], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+const stamp = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const fileStamp = () => { const d = new Date(); return `${d.getFullYear()}${pad2(d.getMonth()+1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}`; };
+const safeFile = s => String(s).replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').slice(0, 60) || 'renamek';
+const isHidden = n => n.startsWith('.') || /^(desktop\.ini|thumbs\.db|ehthumbs\.db|\.ds_store|icon\r)$/i.test(n) || n.startsWith('~$');
+
+/* ── Lưu trạng thái (như "Restore flags on launch" của PowerRename) ── */
+function saveState(){
+  try{
+    localStorage.setItem('rnk-state', JSON.stringify({
+      v: 21, key: DATA[currentIdx].key, params: paramValues, opt, srcOpt, sortMode, sample: $('#sample').value
+    }));
+  }catch(e){}
+}
+let saveTimer;
+const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveState, 400); };
+
+/* ══════════════════════════════════════════════════════
+   SIDEBAR
+   ══════════════════════════════════════════════════════ */
+function renderCats(){
+  $('#cats').innerHTML = CATS.map(c => {
+    const n = c === 'Tất cả' ? DATA.length : DATA.filter(d => d.cat === c).length;
+    return `<button class="cat${c === currentCat ? ' active' : ''}" data-cat="${esc(c)}"><span>${esc(c)}</span><span class="count">${n}</span></button>`;
+  }).join('');
+}
+function visibleRecipes(){
+  const q = norm($('#filter').value.trim());
+  return DATA.filter(d => {
+    if(currentCat !== 'Tất cả' && d.cat !== currentCat) return false;
+    if(!q) return true;
+    return norm([d.name, d.cat, d.desc, d.id].join(' ')).includes(q);
+  });
+}
+function renderList(){
+  const list = visibleRecipes();
+  $('#total').textContent = list.length + ' mục';
+  $('#items').innerHTML = list.length
+    ? list.map(d => `<button class="item${d.key === DATA[currentIdx].key ? ' active' : ''}" data-key="${d.key}">
+          <span class="num">${d.id}</span>
+          <span class="itembody"><strong>${esc(d.name)}</strong><small>${esc(d.cat)}${d.webOnly ? ' · <span class="web">chỉ ReNamek</span>' : ''}</small></span>
+        </button>`).join('')
+    : `<p class="empty">Không tìm thấy công thức phù hợp.</p>`;
+}
+
+/* ══════════════════════════════════════════════════════
+   PARAMS + OPTIONS
+   ══════════════════════════════════════════════════════ */
+function renderParams(){
+  const entry = DATA[currentIdx];
+  const params = entry.params || [];
+  $('#paramsWrap').hidden = params.length === 0;
+  $('#params').innerHTML = params.map(p => {
+    const v = paramValues[p.key] ?? p.default;
+    const attrs = p.type === 'number'
+      ? `type="number" min="${p.min ?? 0}" max="${p.max ?? 999999}" step="1"`
+      : `type="text" placeholder="${esc(p.placeholder || '')}" spellcheck="false" autocomplete="off"`;
+    return `<label class="param${p.wide ? ' wide' : ''}">
+      <span class="param-label">${esc(p.label)}</span>
+      <input class="param-input" ${attrs} data-key="${esc(p.key)}" value="${esc(v)}">
+    </label>`;
+  }).join('');
+}
+function syncOptionsUI(){
+  const entry = DATA[currentIdx];
+  const set = (id, val, locked) => {
+    const cb = $('#' + id), lab = $('#' + id + 'L');
+    cb.checked = !!val; cb.disabled = !!locked;
+    lab.classList.toggle('on', !!val);
+    lab.classList.toggle('locked', !!locked);
+  };
+  const regexLocked = !entry.custom;
+  set('optRegex', computed.regex, regexLocked);
+  $('#optRegexL').title = regexLocked ? 'Công thức có sẵn tự quyết định bật/tắt Regex. Dùng "Tùy chỉnh tự do" để tự chọn.' : '';
+  set('optAll', opt.matchAll, entry.webOnly);
+  set('optCase', opt.caseSensitive, entry.webOnly);
+  $('#optScope').value = opt.scope;
+  $('#optFormat').value = opt.format;
+}
+
+/* ══════════════════════════════════════════════════════
+   COMPUTE FORMULA
+   ══════════════════════════════════════════════════════ */
+function recompute(){
+  const entry = DATA[currentIdx];
+  let built = {};
+  try{ built = entry.build(paramValues) || {}; }
+  catch(err){ built = { search:'', replace:'', tip:'Lỗi: ' + err.message }; }
+  computed = {
+    search:  built.search  || '',
+    replace: built.replace || '',
+    tip:     built.tip     || '',
+    fn:      built.fn      || null,
+    regex:   entry.custom ? !!opt.regex : entry.regex !== false,
+    matchAll: !!opt.matchAll,
+    caseSensitive: !!opt.caseSensitive,
+    scope:   opt.scope,
+    format:  opt.format,
+    webOnly: !!entry.webOnly
+  };
+  matcherInfo = compileMatcher(computed);
+}
+
+const SCOPE_LABEL = { name:'Filename only (chỉ phần tên)', ext:'Extension only (chỉ phần đuôi)', all:'Filename + extension (tên + đuôi)' };
+const FORMAT_LABEL = { '':'', 'aa':'aa (chữ thường)', 'AA':'AA (CHỮ HOA)', 'Aa a':'Aa a (Viết hoa đầu câu)', 'Aa Aa':'Aa Aa (Viết Hoa Từng Từ)' };
+
+function renderDetail(){
+  const d = DATA[currentIdx];
+  const c = computed;
+  $('#category').textContent = d.cat;
+  $('#name').textContent = d.name;
+  $('#desc').textContent = d.desc;
+  $('#num').textContent = `${d.id} / ${String(DATA.length - 1).padStart(2, '0')}`;
+
+  const sc = $('#searchCode'), rc = $('#replaceCode');
+  if(c.webOnly){
+    sc.textContent = rc.textContent = '— không áp dụng: tính năng riêng của ReNamek —';
+    sc.className = rc.className = 'dim';
+  } else {
+    sc.textContent = c.search || '(để trống)';
+    rc.textContent = c.replace || '(để trống)';
+    sc.className = c.search ? '' : 'dim';
+    rc.className = c.replace ? '' : 'dim';
+  }
+  $('#copySearch').disabled = c.webOnly || !c.search;
+  $('#copyReplace').disabled = c.webOnly || !c.replace;
+  $('#copyBoth').disabled = c.webOnly;
+
+  const chips = [];
+  if(c.webOnly){
+    chips.push(`<span class="web-chip">✦ Chỉ có trên ReNamek — PowerRename không hỗ trợ</span>`);
+  } else {
+    chips.push(`<span>Regex <em class="vi">(chính quy)</em> <b>${c.search ? (c.regex ? 'Bật' : 'Tắt') : '—'}</b></span>`);
+    chips.push(`<span>Match all <em class="vi">(khớp hết)</em> <b>${c.matchAll ? 'Bật' : 'Tắt'}</b></span>`);
+    chips.push(`<span>Case sensitive <em class="vi">(HOA/thường)</em> <b>${c.caseSensitive ? 'Bật' : 'Tắt'}</b></span>`);
+    if(c.format) chips.push(`<span>Text formatting <em class="vi">(kiểu chữ)</em> <b>${esc(FORMAT_LABEL[c.format])}</b></span>`);
+    chips.push(`<span>Enumerate <em class="vi">(đánh số)</em> <b>${hasCounter(c.replace) ? 'Bật' : 'Tắt'}</b></span>`);
+    if(hasRandom(c.replace)) chips.push(`<span>Random string <em class="vi">(ngẫu nhiên)</em> <b>Bật</b></span>`);
+  }
+  chips.push(`<span class="${c.scope === 'all' ? 'warn-chip' : ''}">${c.scope === 'all' ? '⚠️ ' : ''}Apply to <em class="vi">(áp dụng)</em> <b>${SCOPE_LABEL[c.scope]}</b></span>`);
+  $('#metaChips').innerHTML = chips.join('');
+
+  $('#tip').textContent = c.tip;
+  $('#tip').hidden = !c.tip;
+  const et = $('#errTip');
+  if(matcherInfo.error){ et.textContent = '⚠ Regex không hợp lệ: ' + matcherInfo.error; et.hidden = false; }
+  else et.hidden = true;
+  const searchInput = document.querySelector('#params [data-key="search"]');
+  if(searchInput) searchInput.classList.toggle('bad', !!matcherInfo.error);
+
+  $('#reroll').hidden = !hasRandom(c.replace);
+  syncOptionsUI();
+  renderExplain();
+}
+
+function renderExplain(){
+  const c = computed, p = c.search, r = c.replace;
+  const chips = [];
+  if(c.webOnly) chips.push(['JS', 'xử lý riêng trên ReNamek']);
+  else if(!p && c.format) chips.push(['Text formatting', 'định dạng kiểu chữ — không cần Search/Replace']);
+  else if(!c.regex) chips.push(['abc', 'văn bản thường — tắt Regex']);
+  else {
+    if(/(^|[^\\])\^/.test(p))  chips.push(['^', 'đầu tên']);
+    if(/\$($|\|)/.test(p))     chips.push(['$', 'cuối tên']);
+    if(/\\d/.test(p))          chips.push(['\\d', 'chữ số']);
+    if(/\\D/.test(p))          chips.push(['\\D', 'không phải số']);
+    if(/\\s/.test(p))          chips.push(['\\s', 'khoảng trắng']);
+    if(/\.\*\?/.test(p))       chips.push(['.*?', 'mọi ký tự (khớp ngắn nhất)']);
+    else if(/\.\*/.test(p))    chips.push(['.*', 'mọi ký tự']);
+    if(/\[/.test(p))           chips.push(['[...]', 'tập ký tự']);
+    if(/(^|[^\\])\(/.test(p))  chips.push(['( )', 'nhóm bắt giữ']);
+    if(/\|/.test(p))           chips.push(['|', 'hoặc']);
+    if(/\{\d/.test(p))         chips.push(['{n}', 'số lần lặp']);
+    if(/\$\d/.test(r))         chips.push(['$1…', 'gọi lại nhóm']);
+  }
+  if(hasCounter(r)) chips.push(['${…}', 'biến đánh số']);
+  if(hasRandom(r))  chips.push(['${rstring…}', 'chuỗi ngẫu nhiên']);
+  if(hasDate(r))    chips.push(['$YYYY…', 'biến ngày']);
+  $('#explainChips').innerHTML = chips.map(([k, v]) => `<span class="chip"><code>${esc(k)}</code>${esc(v)}</span>`).join('')
+    || `<span class="chip">Văn bản tìm kiếm thông thường</span>`;
+
+  let text;
+  if(c.webOnly) text = 'Công thức này chạy bằng JavaScript nên <b>không dán được vào PowerRename</b>. Hãy đổi tên trực tiếp ở <b>Bước 3</b> hoặc bấm <b>⚡ PowerShell (.ps1)</b> để có tập lệnh chạy trên Windows.';
+  else if(!p && c.format) text = 'Dùng mục <b>Text formatting</b> <i>(Định dạng kiểu chữ)</i> của PowerRename, để trống hai ô Search for / Replace with.';
+  else if(hasCounter(r)) text = 'Bật <b>Enumerate items</b> <i>(Tự đánh số)</i>. Biến <b>${padding=…;start=…;increment=…}</b> điều khiển số chữ số, giá trị bắt đầu và bước nhảy. Bộ đếm chỉ tăng cho file được chọn và khớp mẫu, theo thứ tự trong danh sách.';
+  else if(hasDate(r)) text = '<b>$YYYY</b>, <b>$MM</b>, <b>$DD</b>… là biến ngày giờ của file. PowerRename lấy ngày tạo; ReNamek lấy ngày sửa đổi.';
+  else if(!c.regex) text = 'Tắt <b>Regex</b> <i>(biểu thức chính quy)</i> trong PowerRename. Chuỗi trong <b>Search for</b> <i>(Ô tìm kiếm)</i> khớp nguyên văn, <b>Replace with</b> <i>(Ô thay thế)</i> thay nguyên văn.';
+  else text = 'Chuỗi trong <b>Search for</b> <i>(Ô tìm kiếm)</i> khớp phần cần đổi, <b>Replace with</b> <i>(Ô thay thế)</i> thay thế phần đó. Các nhóm <b>( )</b> được gọi lại bằng <b>$1</b>, <b>$2</b>…';
+  $('#explainText').innerHTML = text;
+}
+
+/* ══════════════════════════════════════════════════════
+   THỬ NHANH (sample)
+   ══════════════════════════════════════════════════════ */
+function renderSample(){
+  const lines = $('#sample').value.split(/\r?\n/).map(s => s.replace(/\r/g, '')).filter(s => s.trim() !== '').slice(0, 60);
+  const list = lines.map((l, i) => {
+    const isDir = /[\\/]$/.test(l);
+    const name = isDir ? l.replace(/[\\/]+$/, '') : l;
+    return { uid:'s' + i, root:SAMPLE_ROOT, path:[], name, kind:isDir ? 'dir' : 'file', selected:true, excluded:false, mtime:null };
+  });
+  computeAll(list, computed, { seed:randomSeed });
+  resolveConflicts(list, () => null);
+  $('#sampleOut').innerHTML = list.length ? list.map(it => rowHTML(it, -1, true)).join('') : `<div class="list-empty">Nhập vài tên file để xem thử kết quả.</div>`;
+
+  const notes = [];
+  if(matcherInfo.error) notes.push('Regex đang lỗi — hãy sửa lại ô Search for (Ô tìm kiếm).');
+  else if(list.length && computed.search && !list.some(i => i.matched)) notes.push('Mẫu không khớp tên nào — thử tên khác hoặc kiểm tra tùy chọn Case sensitive (phân biệt HOA/thường).');
+  if(computed.scope === 'all' && !computed.webOnly) notes.push('⚠️ Apply to = Filename + extension (tên + đuôi): công thức tác động cả phần đuôi.');
+  if(hasCounter(computed.replace) && list.length > 1) notes.push('Mỗi dòng là một file → mô phỏng Enumerate items (tự đánh số).');
+  $('#previewNote').innerHTML = notes.join(' ');
+  $('#previewNote').hidden = !notes.length;
+}
+
+/* ══════════════════════════════════════════════════════
+   NGUỒN FILE: thư mục / file lẻ / kéo thả / fallback
+   ══════════════════════════════════════════════════════ */
+function mkItem(root, path, name, kind, handle, meta = {}){
+  return {
+    uid: ++uidSeq, root, path, name, kind, h: handle || null, file: meta.file || null,
+    size: meta.size ?? null, mtime: meta.mtime ?? null,
+    selected: true, excluded: false, blocked: null,
+    newName: name, changed: false, matched: false, issue: null, warn: null, willRename: false,
+    status: null, result: null
+  };
+}
+const rootById = id => roots.find(r => r.id === id);
+function siblingsFor(dirKey){
+  const i = dirKey.indexOf('|');
+  const root = rootById(dirKey.slice(0, i));
+  if(!root || !root.siblings) return null;
+  return root.siblings.get(dirKey.slice(i + 1)) || null;
+}
+
+async function withMeta(list){
+  // Đọc size + ngày sửa song song theo lô (phục vụ sắp xếp & biến ngày)
+  const files = list.filter(it => it.kind === 'file' && it.h && it.mtime == null);
+  for(let i = 0; i < files.length; i += 48){
+    await Promise.all(files.slice(i, i + 48).map(async it => {
+      try{ const f = await it.h.getFile(); it.size = f.size; it.mtime = f.lastModified; }catch(e){}
+    }));
+  }
+}
+
+async function scanRoot(root){
+  items = items.filter(it => it.root !== root);
+  root.siblings = new Map();
+  const found = [];
+  let aborted = false;
+  async function walk(dir, path){
+    const names = new Set(), subs = [];
+    for await (const [name, h] of dir.entries()){
+      names.add(nameKey(name));
+      if(found.length >= MAX_ITEMS){ aborted = true; continue; }
+      if(h.kind === 'file') found.push(mkItem(root, path, name, 'file', h));
+      else {
+        found.push(mkItem(root, path, name, 'dir', h));
+        if(srcOpt.recursive) subs.push([name, h]);
+      }
+    }
+    root.siblings.set(path.join('/'), names);
+    if(Date.now() - lastScanToast > 800){ lastScanToast = Date.now(); toast(`Đang quét… ${found.length.toLocaleString()} mục`); }
+    for(const [n, h] of subs) await walk(h, [...path, n]);
+  }
+  try{ await walk(root.handle, []); }
+  catch(e){ toast('Không đọc được thư mục: ' + e.message, 'err'); }
+  await withMeta(found);
+  items.push(...found);
+  root.scannedRecursive = srcOpt.recursive;
+  if(aborted) toast(`Thư mục quá lớn — chỉ lấy ${MAX_ITEMS.toLocaleString()} mục đầu tiên.`, 'err');
+}
+
+async function addFolderHandle(h){
+  for(const r of [...roots]){
+    if(!r.handle) continue;
+    let same = false;
+    try{ same = await r.handle.isSameEntry(h); }catch(e){}
+    if(same && r.kind === 'loose'){ removeRoot(r, true); continue; }   // nâng cấp: file lẻ → cả thư mục
+    if(same){ toast('Thư mục này đã có trong danh sách'); return; }
+    if(r.kind === 'folder'){
+      const inside = await r.handle.resolve(h).catch(() => null);
+      if(inside){ toast(`Thư mục này nằm trong "${r.label}" đã mở — bật "Gồm thư mục con" thay vì thêm lại.`, 'err'); return; }
+      const contains = await h.resolve(r.handle).catch(() => null);
+      if(contains){ toast(`Thư mục này chứa "${r.label}" đã mở — hãy bỏ nguồn cũ trước.`, 'err'); return; }
+    }
+  }
+  const root = { id:'r' + (++rootSeq), kind:'folder', handle:h, label:h.name, siblings:new Map() };
+  roots.push(root);
+  await scanRoot(root);
+  afterSourcesChanged();
+  toast(`Đã mở "${h.name}" — ${items.filter(i => i.root === root).length} mục`, 'ok');
+}
+
+async function addFolder(){
+  if(isBusy) return;
+  if(!canFS){ $('#inFolder').click(); return; }
+  let h;
+  try{ h = await window.showDirectoryPicker({ mode:'readwrite', id:'renamek' }); }
+  catch(e){
+    if(e.name === 'AbortError') return;
+    try{ h = await window.showDirectoryPicker({ id:'renamek' }); }   // một số hệ thống từ chối readwrite ngay từ đầu
+    catch(e2){ if(e2.name !== 'AbortError') toast('Lỗi: ' + e2.message, 'err'); return; }
+  }
+  await addFolderHandle(h);
+}
+
+async function addLooseHandles(hs){
+  const fresh = [];
+  for(const h of hs){
+    let dup = false;
+    for(const it of items){
+      if(it.kind === 'file' && it.h && it.name === h.name){
+        try{ if(await it.h.isSameEntry(h)){ dup = true; break; } }catch(e){}
+      }
+    }
+    if(!dup) fresh.push(h);
+  }
+  if(!fresh.length){ toast('Các file này đã có trong danh sách'); return; }
+  const root = { id:'r' + (++rootSeq), kind:'loose', handle:null, label:`${fresh.length} file lẻ`, siblings:null, seed:fresh[0] };
+  roots.push(root);
+  const list = fresh.map(h => mkItem(root, [], h.name, 'file', h));
+  await withMeta(list);
+  items.push(...list);
+  afterSourcesChanged();
+  toast(`Đã thêm ${fresh.length} file. Bấm "🔓 Cấp quyền" để cho phép đổi tên.`);
+}
+
+async function addFiles(){
+  if(isBusy) return;
+  if(!canPickFiles){ $('#inFiles').click(); return; }
+  let hs;
+  try{ hs = await window.showOpenFilePicker({ multiple:true, id:'renamek' }); }
+  catch(e){ if(e.name !== 'AbortError') toast('Lỗi: ' + e.message, 'err'); return; }
+  await addLooseHandles(hs);
+}
+
+/** File lẻ: trình duyệt chỉ cho đổi tên khi có quyền ghi THƯ MỤC CHỨA file. Picker mở sẵn đúng thư mục đó. */
+async function grantRoot(root){
+  let dir;
+  try{ dir = await window.showDirectoryPicker({ mode:'readwrite', startIn:root.seed, id:'renamek-parent' }); }
+  catch(e){ if(e.name !== 'AbortError') toast('Lỗi: ' + e.message, 'err'); return; }
+  const its = items.filter(i => i.root === root);
+  let ok = 0;
+  for(const it of its){
+    const p = await dir.resolve(it.h).catch(() => null);
+    if(p && p.length){ it.path = p.slice(0, -1); it.name = p[p.length - 1]; it.blocked = null; ok++; }
+    else it.blocked = 'Không nằm trong thư mục vừa cấp quyền';
+  }
+  if(!ok){ its.forEach(i => i.blocked = null); toast('Thư mục bạn chọn không chứa các file này. Hãy chọn đúng thư mục đang chứa file.', 'err'); return; }
+
+  // Nếu thư mục này trùng 1 nguồn đã có → gộp để kiểm tra trùng tên chính xác
+  let target = root;
+  for(const r of roots){
+    if(r === root || !r.handle) continue;
+    let same = false;
+    try{ same = await r.handle.isSameEntry(dir); }catch(e){}
+    if(same){ target = r; break; }
+  }
+  if(target !== root){
+    const existing = new Set(items.filter(i => i.root === target).map(i => i.path.join('/') + '|' + nameKey(i.name)));
+    items = items.filter(i => !(i.root === root && existing.has(i.path.join('/') + '|' + nameKey(i.name))));
+    items.forEach(i => { if(i.root === root) i.root = target; });
+    roots.splice(roots.indexOf(root), 1);
+  } else {
+    root.handle = dir; root.label = dir.name; root.siblings = new Map();
+  }
+  // Đọc danh sách tên trong các thư mục liên quan (để phát hiện đè file có sẵn)
+  const paths = new Set(items.filter(i => i.root === target).map(i => i.path.join('/')));
+  for(const pk of paths){
+    if(target.siblings.has(pk)) continue;
+    try{
+      let d = target.handle;
+      for(const seg of (pk ? pk.split('/') : [])) d = await d.getDirectoryHandle(seg);
+      const names = new Set();
+      for await (const [n] of d.entries()) names.add(nameKey(n));
+      target.siblings.set(pk, names);
+    }catch(e){}
+  }
+  afterSourcesChanged();
+  toast(`Đã cấp quyền thư mục "${dir.name}"`, 'ok');
+}
+
+/* Fallback (Firefox/Safari…): chỉ đọc → xuất script/ZIP/CSV */
+function addReadonlyFiles(fileList, fromFolder){
+  const files = [...fileList];
+  if(!files.length) return;
+  const top = fromFolder && files[0].webkitRelativePath ? files[0].webkitRelativePath.split('/')[0] : `${files.length} file`;
+  const root = { id:'r' + (++rootSeq), kind:'readonly', handle:null, label:top, siblings:new Map() };
+  roots.push(root);
+  const dirs = new Set();
+  const add = (pk, n) => { if(!root.siblings.has(pk)) root.siblings.set(pk, new Set()); root.siblings.get(pk).add(nameKey(n)); };
+  for(const f of files){
+    const parts = fromFolder && f.webkitRelativePath ? f.webkitRelativePath.split('/').slice(1) : [f.name];
+    const name = parts.pop();
+    for(let i = 0; i < parts.length; i++){
+      const pk = parts.slice(0, i).join('/'), dk = pk + '|' + parts[i];
+      if(!dirs.has(dk)){ dirs.add(dk); add(pk, parts[i]); items.push(mkItem(root, parts.slice(0, i), parts[i], 'dir', null)); }
+    }
+    add(parts.join('/'), name);
+    items.push(mkItem(root, parts, name, 'file', null, { file:f, size:f.size, mtime:f.lastModified }));
+  }
+  if(!fromFolder) root.siblings = null;
+  afterSourcesChanged();
+  toast(`Đã nạp ${files.length} file (chế độ chỉ đọc)`);
+}
+
+function removeRoot(root, silent){
+  if(isBusy) return;
+  items = items.filter(i => i.root !== root);
+  roots.splice(roots.indexOf(root), 1);
+  if(lastBatch && lastBatch.ops.some(o => o.root === root)) lastBatch = null;
+  if(!silent) afterSourcesChanged();
+}
+
+/* ══════════════════════════════════════════════════════
+   LỌC + SẮP XẾP + TÍNH TÊN CHO DANH SÁCH THẬT
+   ══════════════════════════════════════════════════════ */
+function applyFilters(){
+  const exts = srcOpt.ext.split(/[,;\s]+/).map(s => s.replace(/^\./, '').toLowerCase()).filter(Boolean);
+  for(const it of items){
+    let ex = false;
+    if(it.kind === 'file' && !srcOpt.files) ex = true;
+    if(it.kind === 'dir' && !srcOpt.dirs) ex = true;
+    if(!srcOpt.recursive && it.path.length > 0 && it.root.kind !== 'loose') ex = true;
+    if(srcOpt.skipHidden && (isHidden(it.name) || it.path.some(isHidden))) ex = true;
+    if(exts.length && it.kind === 'file' && !exts.includes(splitExt(it.name)[1].slice(1).toLowerCase())) ex = true;
+    it.excluded = ex;
+  }
+}
+function sortItems(){
+  const rIdx = new Map(roots.map((r, i) => [r, i]));
+  const byPath = (a, b) => (rIdx.get(a.root) - rIdx.get(b.root)) || natCollator.compare(a.path.join('/'), b.path.join('/'));
+  const byName = (a, b) => natCollator.compare(a.name, b.name) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  const cmp = {
+    'name-asc':   (a, b) => byPath(a, b) || byName(a, b),
+    'name-desc':  (a, b) => byPath(a, b) || byName(b, a),
+    'mtime-asc':  (a, b) => (a.mtime ?? 0) - (b.mtime ?? 0) || byName(a, b),
+    'mtime-desc': (a, b) => (b.mtime ?? 0) - (a.mtime ?? 0) || byName(a, b),
+    'size-asc':   (a, b) => (a.size ?? -1) - (b.size ?? -1) || byName(a, b),
+    'size-desc':  (a, b) => (b.size ?? -1) - (a.size ?? -1) || byName(a, b),
+    'type':       (a, b) => byPath(a, b) || (a.kind === b.kind ? 0 : a.kind === 'dir' ? -1 : 1)
+                    || natCollator.compare(splitExt(a.name, a.kind === 'dir')[1], splitExt(b.name, b.kind === 'dir')[1]) || byName(a, b)
+  }[sortMode];
+  items.sort(cmp);
+}
+function clearApplied(){
+  if(!appliedView) return;
+  appliedView = false;
+  items.forEach(i => { i.status = null; i.result = null; });
+  $('#recalc').hidden = true;
+}
+function refreshFiles(){
+  if(isBusy || !items.length && !roots.length) { renderFileArea(); return; }
+  if(appliedView){ renderFileArea(); return; }
+  for(const it of items){
+    it.blocked = (it.root.kind === 'loose' && !it.root.handle) ? null : (it.blocked === 'Không nằm trong thư mục vừa cấp quyền' ? it.blocked : null);
+  }
+  computeAll(items, computed, { seed:randomSeed });
+  resolveConflicts(items, siblingsFor);
+  renderFileArea();
+}
+function afterSourcesChanged(){
+  clearApplied();
+  applyFilters();
+  sortItems();
+  refreshFiles();
+}
+
+/* ══════════════════════════════════════════════════════
+   RENDER DANH SÁCH
+   ══════════════════════════════════════════════════════ */
+const executable = it => it.willRename && it.root.handle && (it.root.kind === 'folder' || it.root.kind === 'loose');
+const pendingPerm = it => it.root.kind === 'loose' && !it.root.handle;
+
+function rowHTML(it, idx, isSample){
+  let cls = 'file-row' + (isSample ? ' sample' : ''), badge, note = '';
+  let oldName = it.name, newDisp;
+  if(it.status === 'renamed'){
+    cls += ' renamed'; badge = `<span class="file-status ok">✓ đã đổi</span>`;
+    oldName = it.result.from; newDisp = diffHTML(it.result.from, it.result.to);
+  } else if(it.status === 'error'){
+    cls += ' error'; badge = `<span class="file-status err">✗ lỗi</span>`;
+    note = `<div class="row-note">${esc(it.result.error)}</div>`;
+    oldName = it.result.from; newDisp = esc(it.result.to);
+  } else {
+    newDisp = it.changed ? diffHTML(it.name, it.newName) : `<span class="unchanged-tag">(giữ nguyên)</span>`;
+    if(it.issue){
+      cls += ' error'; badge = `<span class="file-status err">✗ lỗi</span>`;
+      note = `<div class="row-note">${esc(it.issue)}</div>`;
+    } else if(!it.changed){
+      cls += ' unchanged'; badge = `<span class="file-status none">không đổi</span>`;
+    } else if(!it.selected){
+      cls += ' unsel'; badge = `<span class="file-status none">bỏ chọn</span>`;
+    } else if(!isSample && pendingPerm(it)){
+      cls += ' warn'; badge = `<span class="file-status warn">🔒 cần quyền</span>`;
+      note = `<div class="row-note w">Bấm "🔓 Cấp quyền" ở nguồn file phía trên.${it.warn ? ' · ' + esc(it.warn) : ''}</div>`;
+    } else if(it.warn){
+      cls += ' warn'; badge = `<span class="file-status warn">⚠ đổi được</span>`;
+      note = `<div class="row-note w">${esc(it.warn)}</div>`;
+    } else {
+      badge = `<span class="file-status ok">✓ đổi được</span>`;
+    }
+  }
+  const showRoot = !isSample && roots.length > 1;
+  const relTxt = (showRoot ? it.root.label + '/' : '') + (it.path.length ? it.path.join('/') + '/' : '');
+  const title = esc((relTxt || '') + oldName) + (it.size != null ? ` · ${fmtSize(it.size)}` : '') + (it.mtime ? ` · sửa ${new Date(it.mtime).toLocaleString()}` : '');
+  const cb = isSample ? '' : `<input type="checkbox" ${it.selected ? 'checked' : ''} ${it.status ? 'disabled' : ''} tabindex="-1">`;
+  return `<div class="${cls}" data-idx="${idx}">
+    ${cb}<span class="ico">${it.kind === 'dir' ? '📁' : '📄'}</span>
+    <div class="file-main">
+      <div class="file-names">
+        <span class="old" title="${title}">${relTxt ? `<span class="rel">${esc(relTxt)}</span>` : ''}${esc(oldName)}</span>
+        <span class="arrow">→</span>
+        <span class="new">${newDisp}</span>
+      </div>${note}
+    </div>
+    ${badge}
+  </div>`;
+}
+
+function renderRoots(){
+  const box = $('#roots');
+  box.hidden = !roots.length;
+  box.innerHTML = roots.map(r => {
+    const n = items.filter(i => i.root === r && !i.excluded).length;
+    const icon = r.kind === 'folder' ? '📁' : r.kind === 'loose' ? '📄' : '👁️';
+    const extra = r.kind === 'loose' && !r.handle
+      ? `<button class="mini-btn warnbtn" data-grant="${r.id}" title="Chọn thư mục đang chứa các file này (trình duyệt sẽ mở sẵn đúng chỗ)">🔓 Cấp quyền</button>`
+      : r.kind === 'readonly' ? `<span class="cnt">· chỉ đọc</span>` : '';
+    return `<span class="root-chip ${r.kind === 'loose' && !r.handle ? 'pending' : ''} ${r.kind === 'readonly' ? 'ro' : ''}">
+      ${icon} <span class="lbl" title="${esc(r.label)}">${esc(r.label)}</span><span class="cnt">${n} mục</span>${extra}
+      <button class="x" data-rm="${r.id}" title="Bỏ nguồn này khỏi danh sách (không xóa file)">✕</button></span>`;
+  }).join('');
+}
+
+function renderFileArea(){
+  const has = roots.length > 0;
+  $('#listArea').hidden = !has;
+  $('#dropzone').hidden = has;
+  $('#clearAll').hidden = !has;
+  $('#rescan').hidden = !roots.some(r => r.kind === 'folder' || (r.kind === 'loose' && r.handle));
+  const hft = $('#headFilesTag');
+  if(hft){
+    const activeCount = items.filter(i => !i.excluded).length;
+    hft.hidden = !has;
+    if(has) hft.textContent = `📁 ${activeCount.toLocaleString()} mục đang mở`;
+  }
+  renderRoots();
+  if(!has) return;
+  renderFileList();
+  updateFileStats();
+}
+
+function visibleFileItems(){
+  const only = $('#onlyChanged').checked;
+  const q = norm($('#listFilter').value.trim());
+  return items.filter(it => {
+    if(it.excluded) return false;
+    if(appliedView && only) return !!it.status;
+    if(only && !it.changed && !it.status) return false;
+    if(q && !norm(it.name + ' ' + it.newName + ' ' + it.path.join('/')).includes(q)) return false;
+    return true;
+  });
+}
+function renderFileList(){
+  const vis = visibleFileItems();
+  visibleCache = vis;
+  if(!vis.length){
+    const total = items.filter(i => !i.excluded).length;
+    $('#fileList').innerHTML = `<div class="list-empty">${
+      !total ? 'Không có mục nào khớp bộ lọc nguồn (Gồm file / thư mục / đuôi…).'
+      : $('#onlyChanged').checked ? 'Không có mục nào thay đổi với công thức hiện tại. Bỏ tick "Chỉ mục sẽ đổi" để xem tất cả.'
+      : 'Không có mục nào khớp bộ lọc.'}</div>`;
+  } else {
+    const shown = vis.slice(0, MAX_RENDER);
+    $('#fileList').innerHTML = shown.map((it, i) => rowHTML(it, i, false)).join('')
+      + (vis.length > MAX_RENDER ? `<div class="list-more">… và ${(vis.length - MAX_RENDER).toLocaleString()} mục nữa (vẫn được xử lý — dùng ô Lọc để xem)</div>` : '');
+  }
+  const selectable = vis.filter(f => !f.status);
+  const all = selectable.length > 0 && selectable.every(f => f.selected);
+  $('#selectAll').checked = all;
+  $('#selectAll').indeterminate = !all && selectable.some(f => f.selected);
+}
+
+function updateFileStats(){
+  const inc = items.filter(i => !i.excluded);
+  const parts = [];
+  if(appliedView){
+    const ok = inc.filter(i => i.status === 'renamed').length, er = inc.filter(i => i.status === 'error').length;
+    parts.push(`<b class="good">${ok}</b> đã đổi`);
+    if(er) parts.push(`<b class="bad">${er}</b> lỗi`);
+  } else {
+    const will = inc.filter(i => i.willRename).length;
+    const errs = inc.filter(i => i.issue).length;
+    const warns = inc.filter(i => i.willRename && i.warn).length;
+    parts.push(`${inc.length.toLocaleString()} mục`);
+    parts.push(`<b>${will.toLocaleString()}</b> sẽ đổi`);
+    if(errs) parts.push(`<b class="bad">${errs}</b> lỗi`);
+    if(warns) parts.push(`<b class="wrn">${warns}</b> cảnh báo`);
+  }
+  $('#fileStats').innerHTML = parts.join(' · ');
+
+  const exec = inc.filter(executable);
+  const btn = $('#applyRename');
+  btn.disabled = isBusy || appliedView || !exec.length;
+  btn.textContent = appliedView ? 'Đã áp dụng ✓' : exec.length ? `Áp dụng đổi tên (${exec.length.toLocaleString()})` : 'Áp dụng đổi tên';
+
+  const hint = $('#applyHint');
+  const pend = inc.filter(i => i.willRename && pendingPerm(i)).length;
+  const ro = inc.filter(i => i.willRename && i.root.kind === 'readonly').length;
+  const errs = inc.filter(i => i.issue && i.selected && i.changed).length;
+  if(appliedView) hint.innerHTML = 'Đổi công thức/tùy chọn hoặc bấm <b>↻ Tính lại</b> để tiếp tục.';
+  else if(ro) hint.innerHTML = `👁️ ${ro} mục ở chế độ chỉ đọc — dùng <b>⚡ Script PowerShell</b> hoặc <b>🗜️ ZIP</b>.`;
+  else if(pend) hint.innerHTML = `🔒 ${pend} file lẻ cần <b>Cấp quyền</b> thư mục chứa trước khi đổi tên.`;
+  else if(errs) hint.innerHTML = `⚠️ ${errs} mục lỗi sẽ được bỏ qua.`;
+  else hint.textContent = '';
+}
+
+/* ══════════════════════════════════════════════════════
+   ENGINE ĐỔI TÊN (File System Access API)
+   ══════════════════════════════════════════════════════ */
+async function ensurePerm(handle){
+  const o = { mode:'readwrite' };
+  try{
+    if(handle.queryPermission && await handle.queryPermission(o) === 'granted') return true;
+    if(handle.requestPermission) return await handle.requestPermission(o) === 'granted';
+  }catch(e){ return false; }
+  return true;
+}
+async function getDir(root, path){
+  let d = root.handle;
+  for(const n of path) d = await d.getDirectoryHandle(n);
+  return d;
+}
+async function entryExists(dir, name){
+  try{ await dir.getFileHandle(name); return true; }
+  catch(e){ if(e.name === 'TypeMismatchError') return true; if(e.name !== 'NotFoundError') throw e; }
+  try{ await dir.getDirectoryHandle(name); return true; }
+  catch(e){ if(e.name === 'TypeMismatchError') return true; if(e.name !== 'NotFoundError') throw e; }
+  return false;
+}
+async function copyFileTo(dir, srcHandle, toName){
+  const file = await srcHandle.getFile();
+  const nh = await dir.getFileHandle(toName, { create:true });
+  try{
+    const w = await nh.createWritable();
+    try{ await w.write(file); await w.close(); }
+    catch(e){ try{ await w.abort(); }catch(_){} throw e; }
+    const check = await nh.getFile();
+    if(check.size !== file.size) throw new Error('bản sao không đủ dung lượng');
+  }catch(e){
+    try{ await dir.removeEntry(toName); }catch(_){}
+    throw new Error('Không sao chép được: ' + e.message);
+  }
+}
+async function copyDirInto(src, dst){
+  for await (const [n, h] of src.entries()){
+    if(h.kind === 'file') await copyFileTo(dst, h, n);
+    else await copyDirInto(h, await dst.getDirectoryHandle(n, { create:true }));
+  }
+}
+/** Đổi tên 1 mục trong thư mục dir. Ưu tiên move() (tức thì); không có thì sao chép → kiểm tra → xóa bản cũ. */
+async function rawRename(dir, from, to, kind){
+  if(await entryExists(dir, to)) throw new Error(`Đã tồn tại "${to}"`);
+  const h = kind === 'dir' ? await dir.getDirectoryHandle(from) : await dir.getFileHandle(from);
+  const works = kind === 'dir' ? moveDirWorks : moveFileWorks;
+  if(works !== false && typeof h.move === 'function'){
+    try{
+      await h.move(to);
+      if(kind === 'dir') moveDirWorks = true; else moveFileWorks = true;
+      return 'move';
+    }catch(e){
+      if(works === true) throw e;
+      if(kind === 'dir') moveDirWorks = false; else moveFileWorks = false;
+      if(await entryExists(dir, to)) throw new Error(`Đã tồn tại "${to}"`);
+    }
+  }
+  if(kind === 'file'){
+    await copyFileTo(dir, h, to);
+  } else {
+    const dst = await dir.getDirectoryHandle(to, { create:true });
+    try{ await copyDirInto(h, dst); }
+    catch(e){ try{ await dir.removeEntry(to, { recursive:true }); }catch(_){} throw e; }
+  }
+  try{ await dir.removeEntry(from, { recursive: kind === 'dir' }); }
+  catch(e){ throw new Error(`Đã tạo "${to}" nhưng không xóa được bản cũ (file đang mở?): ${e.message}`); }
+  return 'copy';
+}
+
+/** Cập nhật tên/đường dẫn trong bộ nhớ sau khi đổi thành công (kể cả con cháu của thư mục). */
+function applyRenameInMemory(root, path, from, to){
+  const pk = path.join('/');
+  for(const it of items){
+    if(it.root !== root) continue;
+    if(it.path.length === path.length && it.path.join('/') === pk && it.name === from) it.name = to;
+    else if(it.path.length > path.length && it.path.slice(0, path.length).join('/') === pk && it.path[path.length] === from){
+      it.path = [...it.path]; it.path[path.length] = to;
+    }
+  }
+  if(root.siblings){
+    const s = root.siblings.get(pk);
+    if(s){ s.delete(nameKey(from)); s.add(nameKey(to)); }
+    const prefix = (pk ? pk + '/' : '') + from;
+    for(const k of [...root.siblings.keys()]){
+      if(k === prefix || k.startsWith(prefix + '/')){
+        const v = root.siblings.get(k); root.siblings.delete(k);
+        root.siblings.set((pk ? pk + '/' : '') + to + k.slice(prefix.length), v);
+      }
+    }
+  }
+}
+
+/** Chạy danh sách thao tác với xử lý chuỗi/hoán đổi/đổi hoa-thường + khôi phục khi lỗi. */
+async function runOps(ops, order, onStep){
+  const results = [];
+  let done = 0;
+  const tick = () => onStep && onStep(++done, ops.length);
+  for(const g of groupOps(ops, order)){
+    let dir;
+    try{ dir = await getDir(g.root, g.path); }
+    catch(e){ for(const o of g.ops){ results.push({ o, ok:false, error:'Không mở được thư mục: ' + e.message }); tick(); } continue; }
+    const { blocked, direct } = splitPhases(g.ops);
+    const temps = [];
+    for(const o of blocked){
+      const tmp = tempName();
+      try{ await rawRename(dir, o.from, tmp, o.kind); temps.push({ o, tmp }); }
+      catch(e){ results.push({ o, ok:false, error:e.message }); tick(); }
+    }
+    for(const o of direct){
+      try{
+        const method = await rawRename(dir, o.from, o.to, o.kind);
+        applyRenameInMemory(g.root, g.path, o.from, o.to);
+        results.push({ o, ok:true, method });
+      }catch(e){ results.push({ o, ok:false, error:e.message }); }
+      tick(); await new Promise(r => setTimeout(r, 0));
+    }
+    for(const { o, tmp } of temps){
+      try{
+        const method = await rawRename(dir, tmp, o.to, o.kind);
+        applyRenameInMemory(g.root, g.path, o.from, o.to);
+        results.push({ o, ok:true, method });
+      }catch(e){
+        let msg = e.message;
+        try{ await rawRename(dir, tmp, o.from, o.kind); msg += ' — đã khôi phục tên cũ'; }
+        catch(e2){ msg += ` — ⚠ file đang mang tên tạm "${tmp}"`; }
+        results.push({ o, ok:false, error:msg });
+      }
+      tick();
+    }
+  }
+  return results;
+}
+
+function setProgress(done, total){
+  const p = $('#progress');
+  p.hidden = !total;
+  p.firstElementChild.style.width = total ? (done / total * 100).toFixed(1) + '%' : '0';
+}
+function setBusy(b){
+  isBusy = b;
+  document.body.classList.toggle('busy', b);
+  ['#addFolder', '#addFiles', '#rescan', '#clearAll', '#undoLast', '#expZip'].forEach(s => { const el = $(s); if(el) el.disabled = b; });
+  updateFileStats();
+}
+
+async function applyRenames(){
+  if(isBusy || appliedView) return;
+  const list = items.filter(i => !i.excluded && executable(i));
+  if(!list.length) return;
+  const ops = list.map(it => ({ it, root:it.root, path:[...it.path], from:it.name, to:it.newName, kind:it.kind }));
+
+  // Xin quyền TRƯỚC hộp thoại xác nhận (cần thao tác người dùng còn "nóng")
+  for(const r of new Set(ops.map(o => o.root))){
+    if(!await ensurePerm(r.handle)){ toast(`Chưa có quyền ghi vào "${r.label}"`, 'err'); return; }
+  }
+  const nDirs = ops.filter(o => o.kind === 'dir').length;
+  const prev = ops.slice(0, 4).map(o => `  ${o.from}  →  ${o.to}`).join('\n');
+  const more = ops.length > 4 ? `\n  … và ${ops.length - 4} mục khác` : '';
+  let warn = '';
+  if(moveFileWorks !== true) warn += '\n\nℹ️ Nếu trình duyệt chưa hỗ trợ đổi tên trực tiếp, ReNamek sẽ SAO CHÉP sang tên mới → kiểm tra → XÓA bản cũ (ngày sửa đổi sẽ thành hôm nay; file lớn sẽ chậm).';
+  if(nDirs) warn += `\n\n⚠️ Có ${nDirs} thư mục: đổi tên thư mục trên trình duyệt = sao chép toàn bộ nội dung bên trong. Thư mục lớn nên dùng "⚡ Script PowerShell".`;
+  if(!confirm(`Đổi tên ${ops.length} mục?\n\n${prev}${more}${warn}`)) return;
+
+  setBusy(true); setProgress(0, ops.length);
+  let results = [];
+  try{ results = await runOps(ops, 'desc', setProgress); }
+  finally{ setBusy(false); setProgress(0, 0); }
+
+  for(const r of results){
+    r.o.it.status = r.ok ? 'renamed' : 'error';
+    r.o.it.result = { from:r.o.from, to:r.o.to, error:r.error || '' };
+  }
+  const okOps = results.filter(r => r.ok).map(r => r.o);
+  lastBatch = okOps.length ? { ops:okOps } : null;
+  appliedView = true;
+  $('#recalc').hidden = false;
+  $('#undoLast').hidden = !lastBatch;
+  if(lastBatch) $('#undoLast').textContent = `↶ Hoàn tác (${okOps.length})`;
+  showLog(results, false);
+  renderFileArea();
+  const nOk = okOps.length, nErr = results.length - nOk;
+  toast(nErr ? `Xong: ${nOk} thành công, ${nErr} lỗi` : `✓ Đã đổi tên ${nOk} mục`, nErr ? 'err' : 'ok');
+}
+
+async function undoLastBatch(){
+  if(isBusy || !lastBatch) return;
+  const inv = lastBatch.ops.map(o => ({ it:o.it, root:o.root, path:o.path, from:o.to, to:o.from, kind:o.kind }));
+  for(const r of new Set(inv.map(o => o.root))){
+    if(!await ensurePerm(r.handle)){ toast(`Chưa có quyền ghi vào "${r.label}"`, 'err'); return; }
+  }
+  if(!confirm(`Hoàn tác ${inv.length} thao tác đổi tên?`)) return;
+  setBusy(true); setProgress(0, inv.length);
+  let results = [];
+  try{ results = await runOps(inv, 'asc', setProgress); }   // asc: khôi phục thư mục cha trước
+  finally{ setBusy(false); setProgress(0, 0); }
+  lastBatch = null;
+  $('#undoLast').hidden = true;
+  clearApplied();
+  showLog(results, true);
+  afterSourcesChanged();
+  const bad = results.filter(r => !r.ok).length;
+  toast(bad ? `Hoàn tác xong, ${bad} lỗi` : '↶ Đã hoàn tác', bad ? 'err' : 'ok');
+}
+
+async function rescanAll(){
+  if(isBusy) return;
+  clearApplied();
+  for(const r of roots){
+    if(r.kind === 'folder'){ await scanRoot(r); }
+    else if(r.kind === 'loose' && r.handle){
+      const its = items.filter(i => i.root === r);
+      for(const it of its){
+        try{ const d = await getDir(r, it.path); it.h = await d.getFileHandle(it.name); const f = await it.h.getFile(); it.size = f.size; it.mtime = f.lastModified; it.gone = false; }
+        catch(e){ it.gone = true; }
+      }
+      items = items.filter(i => !i.gone);
+    }
+  }
+  afterSourcesChanged();
+  toast('Đã quét lại');
+}
+
+function showLog(results, isUndo){
+  if(!results.length) return;
+  const log = $('#renameLog');
+  log.hidden = false;
+  const ok = results.filter(r => r.ok).length, er = results.length - ok;
+  const copies = results.filter(r => r.method === 'copy').length;
+  const head = `<div class="log-line info">${isUndo ? '↶ Hoàn tác' : '✓ Hoàn tất'} lúc ${stamp()}: ${ok} thành công${er ? `, ${er} lỗi` : ''}${copies ? ` · ${copies} mục đổi bằng cách sao chép` : ''}</div>`;
+  const rel = o => (o.path.length ? o.path.join('/') + '/' : '');
+  log.innerHTML = head + results.map(r => r.ok
+    ? `<div class="log-line ok">${isUndo ? '↶' : '✓'} ${esc(rel(r.o) + r.o.from)} → ${esc(r.o.to)}</div>`
+    : `<div class="log-line error">✗ ${esc(rel(r.o) + r.o.from)}: ${esc(r.error)}</div>`).join('');
+}
+
+/* ══════════════════════════════════════════════════════
+   XUẤT FILE
+   ══════════════════════════════════════════════════════ */
+function planByRoot(){
+  const ops = items.filter(i => !i.excluded && i.willRename)
+    .map(it => ({ it, root:it.root, path:[...it.path], from:it.name, to:it.newName, kind:it.kind }));
+  const m = new Map();
+  for(const o of ops){ if(!m.has(o.root)) m.set(o.root, []); m.get(o.root).push(o); }
+  return m;
+}
+function exportScript(kind){
+  if(appliedView){ toast('Danh sách vừa được đổi tên. Bấm ↻ Tính lại để lập kế hoạch mới.'); return; }
+  const m = planByRoot();
+  if(!m.size){ toast('Không có mục nào sẽ đổi tên để xuất script.', 'err'); return; }
+  for(const [root, ops] of m){
+    const steps = planSteps(ops);
+    const label = root.label;
+    const fname = `renamek-${safeFile(label)}-${fileStamp()}.${kind}`;
+    if(kind === 'ps1') download(fname, buildPS1(steps, label, stamp(), fname));
+    else download(fname, buildSH(steps, label, stamp()));
+  }
+  toast(m.size > 1 ? `Đã xuất ${m.size} script (mỗi thư mục nguồn 1 file)` : 'Đã xuất script — chép vào đúng thư mục rồi chạy', 'ok');
+}
+function exportCSV(){
+  const rows = [['STT', 'Loại', 'Nguồn', 'Thư mục con', 'Tên cũ', 'Tên mới', 'Trạng thái', 'Ghi chú', 'Dung lượng', 'Ngày sửa']];
+  let n = 0;
+  for(const it of items){
+    if(it.excluded) continue;
+    let st, note = '', from = it.name, to = it.newName;
+    if(it.status){ from = it.result.from; to = it.result.to; st = it.status === 'renamed' ? 'Đã đổi' : 'Lỗi'; note = it.result.error; }
+    else if(it.issue){ st = 'Lỗi — bỏ qua'; note = it.issue; }
+    else if(!it.changed){ st = 'Không đổi'; to = ''; }
+    else if(!it.selected){ st = 'Bỏ chọn'; }
+    else { st = 'Sẽ đổi'; note = it.warn || ''; }
+    rows.push([++n, it.kind === 'dir' ? 'Thư mục' : 'File', it.root.label, it.path.join('/'), from, to, st, note,
+      it.size ?? '', it.mtime ? new Date(it.mtime).toLocaleString() : '']);
+  }
+  if(!n){ toast('Danh sách trống.', 'err'); return; }
+  download(`renamek-bao-cao-${fileStamp()}.csv`, buildCSV(rows), 'text/csv;charset=utf-8');
+  toast('Đã xuất báo cáo CSV', 'ok');
+}
+async function getBlob(it){
+  if(it.file) return it.file;
+  const d = await getDir(it.root, it.path);
+  return (await d.getFileHandle(it.name)).getFile();
+}
+async function exportZip(){
+  if(isBusy) return;
+  const files = items.filter(i => !i.excluded && i.kind === 'file' && i.selected && !i.issue && (i.file || i.root.handle || i.h));
+  if(!files.length){ toast('Không có file nào để đóng gói.', 'err'); return; }
+  const dirNew = new Map();
+  for(const it of items) if(it.kind === 'dir' && it.willRename && !appliedView) dirNew.set(it.root.id + '|' + it.path.join('/') + '|' + it.name, it.newName);
+  const multi = new Set(files.map(f => f.root)).size > 1;
+  const total = files.reduce((s, f) => s + (f.size || 0), 0);
+  if(total > 2 * 1073741824 && !confirm(`Tổng dung lượng ${fmtSize(total)} — tạo ZIP có thể mất nhiều thời gian. Tiếp tục?`)) return;
+  setBusy(true); setProgress(0, files.length);
+  try{
+    const entries = [], used = new Set();
+    for(const it of files){
+      const segs = it.path.map((seg, i) => dirNew.get(it.root.id + '|' + it.path.slice(0, i).join('/') + '|' + seg) || seg);
+      const fname = (!appliedView && it.willRename) ? it.newName : it.name;
+      let p = [...(multi ? [it.root.label] : []), ...segs, fname].join('/');
+      if(used.has(nameKey(p))){ const [b, e] = splitExt(fname); p = p.slice(0, -fname.length) + `${b} (${it.uid})${e}`; }
+      used.add(nameKey(p));
+      const blob = it.file || (it.root.handle ? await getBlob(it) : await it.h.getFile());
+      entries.push({ path:p, blob, date: it.mtime ? new Date(it.mtime) : new Date() });
+    }
+    const zip = await buildZip(entries, setProgress);
+    download(`renamek-${safeFile(multi ? 'nhieu-nguon' : files[0].root.label)}-${fileStamp()}.zip`, zip);
+    toast(`Đã tạo ZIP ${entries.length} file (${fmtSize(zip.size)})`, 'ok');
+  }catch(e){ toast('Không tạo được ZIP: ' + e.message, 'err'); }
+  finally{ setBusy(false); setProgress(0, 0); }
+}
+
+/* ══════════════════════════════════════════════════════
+   CHỌN CÔNG THỨC
+   ══════════════════════════════════════════════════════ */
+function selectEntry(i, restore){
+  currentIdx = i;
+  const entry = DATA[i];
+  paramValues = {};
+  (entry.params || []).forEach(p => { paramValues[p.key] = p.default; });
+  opt = {
+    regex: entry.regex !== false,
+    matchAll: !!entry.matchAll,
+    caseSensitive: !!entry.caseSensitive,
+    scope: entry.scope || 'name',
+    format: entry.format || ''
+  };
+  if(restore){
+    Object.assign(paramValues, restore.params || {});
+    Object.assign(opt, restore.opt || {});
+    $('#sample').value = restore.sample ?? entry.sample;
+  } else {
+    $('#sample').value = entry.sample;
+  }
+  renderParams();
+  update();
+}
+function update(){
+  recompute();
+  renderDetail();
+  renderSample();
+  clearApplied();
+  refreshFiles();
+  saveSoon();
+}
+
+/* ══════════════════════════════════════════════════════
+   COPY
+   ══════════════════════════════════════════════════════ */
+function fallbackCopy(text, done){
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); done(); }catch(e){ prompt('Sao chép nội dung:', text); }
+  ta.remove();
+}
+function copyText(text, btn, label){
+  const done = () => {
+    btn.textContent = 'Đã sao chép ✓'; btn.classList.add('ok');
+    setTimeout(() => { btn.textContent = label; btn.classList.remove('ok'); }, 1400);
+  };
+  if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  else fallbackCopy(text, done);
+}
+
+/* ══════════════════════════════════════════════════════
+   THEME
+   ══════════════════════════════════════════════════════ */
+const ICON_SUN  = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`;
+const ICON_MOON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></svg>`;
+function setTheme(t){
+  document.documentElement.dataset.theme = t;
+  try{ localStorage.setItem('rnk-theme', t); }catch(e){}
+  const btn = $('#theme');
+  btn.innerHTML = t === 'dark' ? ICON_SUN : ICON_MOON;
+  btn.setAttribute('aria-label', t === 'dark' ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối');
+  btn.title = btn.getAttribute('aria-label');
+}
+
+/* ══════════════════════════════════════════════════════
+   EVENTS
+   ══════════════════════════════════════════════════════ */
+$('#cats').addEventListener('click', e => {
+  const b = e.target.closest('[data-cat]'); if(!b) return;
+  currentCat = b.dataset.cat; renderCats(); renderList();
+});
+$('#items').addEventListener('click', e => {
+  const b = e.target.closest('[data-key]'); if(!b) return;
+  const i = DATA.findIndex(x => x.key === b.dataset.key); if(i === -1) return;
+  selectEntry(i); renderList();
+  if(window.matchMedia('(max-width: 860px)').matches) $('.detail').scrollIntoView({ behavior:'smooth', block:'start' });
+});
+$('#filter').addEventListener('input', renderList);
+
+let paramTimer;
+$('#params').addEventListener('input', e => {
+  const key = e.target.dataset.key; if(!key) return;
+  paramValues[key] = e.target.value;
+  clearTimeout(paramTimer);
+  paramTimer = setTimeout(update, items.length > 3000 ? 180 : 30);
+});
+$('#optRegex').addEventListener('change', e => { opt.regex = e.target.checked; update(); });
+$('#optAll').addEventListener('change',   e => { opt.matchAll = e.target.checked; update(); });
+$('#optCase').addEventListener('change',  e => { opt.caseSensitive = e.target.checked; update(); });
+$('#optScope').addEventListener('change', e => { opt.scope = e.target.value; update(); });
+$('#optFormat').addEventListener('change', e => { opt.format = e.target.value; update(); });
+$('#sample').addEventListener('input', () => { renderSample(); saveSoon(); });
+
+$('#resetRecipe').addEventListener('click', () => {
+  selectEntry(currentIdx);
+  renderList();
+  toast('Đã đặt lại công thức về mặc định');
+});
+$('#toggleSample').addEventListener('click', () => {
+  const body = $('#sampleBody');
+  const nextHidden = !body.hidden;
+  body.hidden = nextHidden;
+  const btn = $('#toggleSample');
+  btn.textContent = nextHidden ? 'Mở rộng' : 'Thu gọn';
+  btn.setAttribute('aria-expanded', String(!nextHidden));
+});
+$('#jumpGuide').addEventListener('click', () => {
+  $('#explainPanel').scrollIntoView({ behavior:'smooth', block:'start' });
+});
+$('#headFilesTag').addEventListener('click', () => {
+  $('#filesPanel').scrollIntoView({ behavior:'smooth', block:'start' });
+});
+
+$('#copySearch').addEventListener('click', e => copyText(computed.search, e.currentTarget, 'Sao chép'));
+$('#copyReplace').addEventListener('click', e => copyText(computed.replace, e.currentTarget, 'Sao chép'));
+$('#copyBoth').addEventListener('click', e => {
+  const c = computed;
+  const lines = [
+    `Search for: ${c.search || '(để trống)'}`,
+    `Replace with: ${c.replace || '(để trống)'}`,
+    `Use regular expressions: ${c.search ? (c.regex ? 'Bật' : 'Tắt') : '—'}`,
+    `Match all occurrences: ${c.matchAll ? 'Bật' : 'Tắt'}`,
+    `Case sensitive: ${c.caseSensitive ? 'Bật' : 'Tắt'}`,
+    `Apply to: ${SCOPE_LABEL[c.scope]}`
+  ];
+  if(c.format) lines.push(`Text formatting: ${FORMAT_LABEL[c.format]}`);
+  if(hasCounter(c.replace)) lines.push('Enumerate items: Bật');
+  if(hasRandom(c.replace)) lines.push('Random string values: Bật');
+  copyText(lines.join('\n'), e.currentTarget, '▣\u00A0\u00A0Sao chép cả công thức (dán vào PowerRename)');
+});
+
+/* Nguồn */
+$('#addFolder').addEventListener('click', addFolder);
+$('#addFiles').addEventListener('click', addFiles);
+$('#inFolder').addEventListener('change', e => { addReadonlyFiles(e.target.files, true); e.target.value = ''; });
+$('#inFiles').addEventListener('change', e => { addReadonlyFiles(e.target.files, false); e.target.value = ''; });
+$('#roots').addEventListener('click', e => {
+  const g = e.target.closest('[data-grant]');
+  if(g){ const r = rootById(g.dataset.grant); if(r) grantRoot(r); return; }
+  const x = e.target.closest('[data-rm]');
+  if(x){ const r = rootById(x.dataset.rm); if(r) removeRoot(r); }
+});
+$('#clearAll').addEventListener('click', () => {
+  if(isBusy) return;
+  roots.splice(0); items = []; lastBatch = null; appliedView = false;
+  $('#renameLog').hidden = true; $('#undoLast').hidden = true; $('#recalc').hidden = true;
+  renderFileArea();
+});
+$('#rescan').addEventListener('click', rescanAll);
+$('#recalc').addEventListener('click', () => { clearApplied(); refreshFiles(); });
+
+function bindSrcToggle(id, key, needRescan){
+  const cb = $('#' + id), lab = $('#' + id + 'L');
+  cb.checked = srcOpt[key]; lab.classList.toggle('on', cb.checked);
+  cb.addEventListener('change', async () => {
+    srcOpt[key] = cb.checked; lab.classList.toggle('on', cb.checked); saveSoon();
+    if(needRescan && cb.checked && roots.some(r => r.kind === 'folder' && !r.scannedRecursive)){
+      if(isBusy) return;
+      for(const r of roots) if(r.kind === 'folder' && !r.scannedRecursive) await scanRoot(r);
+    }
+    afterSourcesChanged();
+  });
+}
+let extTimer;
+$('#srcExt').addEventListener('input', e => { srcOpt.ext = e.target.value; clearTimeout(extTimer); extTimer = setTimeout(() => { saveSoon(); afterSourcesChanged(); }, 200); });
+
+/* Danh sách */
+$('#onlyChanged').addEventListener('change', () => renderFileList());
+$('#listFilter').addEventListener('input', () => renderFileList());
+$('#sortMode').addEventListener('change', e => { sortMode = e.target.value; saveSoon(); clearApplied(); sortItems(); refreshFiles(); });
+$('#selectAll').addEventListener('change', e => {
+  if(appliedView || isBusy) return;
+  const v = e.target.checked;
+  visibleFileItems().forEach(f => { f.selected = v; });
+  refreshFiles();
+});
+$('#fileList').addEventListener('click', e => {
+  if(isBusy || appliedView) return;
+  const row = e.target.closest('.file-row'); if(!row) return;
+  const idx = +row.dataset.idx;
+  const it = visibleCache[idx]; if(!it) return;
+  const cb = row.querySelector('input[type=checkbox]');
+  const val = e.target === cb ? cb.checked : !it.selected;
+  if(e.shiftKey && lastClickIdx >= 0 && lastClickIdx !== idx){
+    const [a, b] = idx > lastClickIdx ? [lastClickIdx, idx] : [idx, lastClickIdx];
+    for(let k = a; k <= b; k++) visibleCache[k].selected = val;
+  } else it.selected = val;
+  lastClickIdx = idx;
+  refreshFiles();
+});
+$('#applyRename').addEventListener('click', applyRenames);
+$('#undoLast').addEventListener('click', undoLastBatch);
+$('#expPs1').addEventListener('click', () => exportScript('ps1'));
+$('#expSh').addEventListener('click', () => exportScript('sh'));
+$('#expCsv').addEventListener('click', exportCSV);
+$('#expZip').addEventListener('click', exportZip);
+$('#reroll').addEventListener('click', () => { randomSeed = String(Date.now()) + Math.random(); update(); });
+
+/* Kéo & thả */
+const panel = $('#filesPanel');
+let dragDepth = 0;
+panel.addEventListener('dragenter', e => { if(!e.dataTransfer.types.includes('Files')) return; e.preventDefault(); dragDepth++; panel.classList.add('drag'); });
+panel.addEventListener('dragover', e => { if(e.dataTransfer.types.includes('Files')) e.preventDefault(); });
+panel.addEventListener('dragleave', () => { if(--dragDepth <= 0){ dragDepth = 0; panel.classList.remove('drag'); } });
+panel.addEventListener('drop', async e => {
+  e.preventDefault(); dragDepth = 0; panel.classList.remove('drag');
+  if(isBusy) return;
+  const dtItems = [...e.dataTransfer.items].filter(i => i.kind === 'file');
+  if(canFS && dtItems.length && dtItems[0].getAsFileSystemHandle){
+    const promises = dtItems.map(i => i.getAsFileSystemHandle());   // phải gọi đồng bộ trong sự kiện drop
+    const handles = (await Promise.all(promises)).filter(Boolean);
+    const dirs = handles.filter(h => h.kind === 'directory'), files = handles.filter(h => h.kind === 'file');
+    for(const d of dirs) await addFolderHandle(d);
+    if(files.length) await addLooseHandles(files);
+  } else if(e.dataTransfer.files.length){
+    addReadonlyFiles(e.dataTransfer.files, false);
+  }
+});
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => e.preventDefault());
+
+$('#theme').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+document.addEventListener('keydown', e => {
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  if(e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(tag)){ e.preventDefault(); $('#filter').focus(); }
+  if(e.key === 'Escape' && document.activeElement === $('#filter')) $('#filter').blur();
+});
+window.addEventListener('beforeunload', e => { if(isBusy){ e.preventDefault(); e.returnValue = ''; } });
+
+/* ══════════════════════════════════════════════════════
+   INIT
+   ══════════════════════════════════════════════════════ */
+setTheme(document.documentElement.dataset.theme || 'light');
+$('#headTag').textContent = `${DATA.length} công thức · Chạy cục bộ (Offline)`;
+let saved = null;
+try{ saved = JSON.parse(localStorage.getItem('rnk-state') || 'null'); }catch(e){}
+if(saved){
+  if(saved.srcOpt) Object.assign(srcOpt, saved.srcOpt);
+  if(saved.sortMode) sortMode = saved.sortMode;
+}
+$('#srcExt').value = srcOpt.ext || '';
+$('#sortMode').value = sortMode;
+bindSrcToggle('srcFiles', 'files', false);
+bindSrcToggle('srcDirs', 'dirs', false);
+bindSrcToggle('srcRec', 'recursive', true);
+bindSrcToggle('srcHid', 'skipHidden', false);
+renderCats();
+const savedIdx = (saved && saved.v === 21) ? DATA.findIndex(d => d.key === saved.key) : -1;
+if(savedIdx >= 0){ selectEntry(savedIdx, saved); } else selectEntry(currentIdx);
+renderList();
+renderFileArea();
+
+if(!canFS){
+  $('#fsHint').innerHTML = '<span class="fs-warning">⚠️ Trình duyệt này không cho web đổi tên file trực tiếp (cần Chrome/Edge trên máy tính, mở qua HTTPS, localhost hoặc file://). '
+    + 'Bạn vẫn chọn được thư mục/file để <b>xem trước</b> rồi <b>xuất Script PowerShell / Bash</b>, <b>CSV</b> hoặc <b>ZIP bản sao</b>.</span>';
+} else {
+  $('#fsHint').innerHTML = 'Chrome/Edge: đổi tên trực tiếp trên ổ đĩa sau khi bạn bấm <b>Áp dụng</b>. Có hoàn tác. Mọi thứ chạy cục bộ, không tải lên mạng.';
+}
+</script>
+</body>
+</html>
